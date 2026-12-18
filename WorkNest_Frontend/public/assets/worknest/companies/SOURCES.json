@@ -1,0 +1,742 @@
+[
+ {
+  "company": "fpt",
+  "assetType": "logo",
+  "path": "/assets/worknest/companies/fpt/logo.svg",
+  "sourceUrl": "https://fpt.com/fpt-logo.svg",
+  "license": "Trademark; identification only",
+  "author": "Brand owner",
+  "verification": "official-site",
+  "checked": "2026-11-22"
+ },
+ {
+  "company": "fpt",
+  "assetType": "education",
+  "path": "/assets/worknest/companies/fpt/cover-{480,1280}.webp",
+  "sourceUrl": "https://commons.wikimedia.org/wiki/File:FPT_University_administration_building.jpg",
+  "license": "CC BY-SA 2.0",
+  "author": "fklv",
+  "verification": "licensed-repository",
+  "checked": "2026-11-22"
+ },
+ {
+  "company": "fpt",
+  "assetType": "branch",
+  "path": "/assets/worknest/companies/fpt/branch-01-{480,1280}.webp",
+  "sourceUrl": "https://commons.wikimedia.org/wiki/File:Cong_ty_TNHH_vien_thong_FPT_mien_nam_-_Chi_nhanh_Lam_Dong.jpg",
+  "license": "CC BY-SA 3.0",
+  "author": "Diane Selwyn",
+  "verification": "licensed-repository",
+  "checked": "2026-11-22"
+ },
+ {
+  "company": "viettel",
+  "assetType": "logo",
+  "path": "/assets/worknest/companies/viettel/logo.webp",
+  "sourceUrl": "https://commons.wikimedia.org/wiki/File:Viettel_logo_2021.svg",
+  "license": "Public domain; trademark",
+  "author": "Brand owner",
+  "verification": "licensed-repository",
+  "checked": "2026-11-22"
+ },
+ {
+  "company": "viettel",
+  "assetType": "office",
+  "path": "/assets/worknest/companies/viettel/cover-{480,1280}.webp",
+  "sourceUrl": "https://commons.wikimedia.org/wiki/File:Viettel_Group_office_building_at_Tay_Ho_in_2015.jpg",
+  "license": "CC BY-SA 4.0",
+  "author": "Vuong Tri Binh",
+  "verification": "licensed-repository",
+  "checked": "2026-11-22"
+ },
+ {
+  "company": "vng",
+  "assetType": "logo",
+  "path": "/assets/worknest/companies/vng/logo.webp",
+  "sourceUrl": "https://commons.wikimedia.org/wiki/File:VNG_Corp._logo.svg",
+  "license": "Public domain; trademark",
+  "author": "Brand owner",
+  "verification": "compared-with-official",
+  "checked": "2026-11-22"
+ },
+ {
+  "company": "vnpt",
+  "assetType": "logo",
+  "path": "/assets/worknest/companies/vnpt/logo.webp",
+  "sourceUrl": "https://vnpt.com.vn/common/assets_v1/images/logo/vnpt_logo.png",
+  "license": "Trademark; identification only",
+  "author": "Brand owner",
+  "verification": "official-site",
+  "checked": "2026-11-22"
+ },
+ {
+  "company": "vnpt",
+  "assetType": "headquarters",
+  "path": "/assets/worknest/companies/vnpt/cover-{480,1280}.webp",
+  "sourceUrl": "https://commons.wikimedia.org/wiki/File:VNPT_headquarter.jpg",
+  "license": "CC BY-SA 4.0",
+  "author": "Nguyen QuocTrung",
+  "verification": "licensed-repository",
+  "checked": "2026-11-22"
+ },
+ {
+  "company": "vnpt",
+  "assetType": "office",
+  "path": "/assets/worknest/companies/vnpt/office-01-{480,1280}.webp",
+  "sourceUrl": "https://commons.wikimedia.org/wiki/File:VNPT_Hanoi.jpg",
+  "license": "CC BY-SA 4.0",
+  "author": "Christophe95",
+  "verification": "licensed-repository",
+  "checked": "2026-11-22"
+ },
+ {
+  "company": "samsung",
+  "assetType": "logo",
+  "path": "/assets/worknest/companies/samsung/logo.webp",
+  "sourceUrl": "https://commons.wikimedia.org/wiki/File:Samsung_wordmark.svg",
+  "license": "Public domain; trademark",
+  "author": "Brand owner",
+  "verification": "licensed-repository",
+  "checked": "2026-11-22"
+ },
+ {
+  "company": "samsung",
+  "assetType": "headquarters",
+  "path": "/assets/worknest/companies/samsung/cover-{480,1280}.webp",
+  "sourceUrl": "https://commons.wikimedia.org/wiki/File:Samsung_headquarters.jpg",
+  "license": "CC BY-SA 2.0",
+  "author": "Oskar Alexanderson",
+  "verification": "licensed-repository",
+  "checked": "2026-11-22"
+ },
+ {
+  "company": "google",
+  "assetType": "logo",
+  "path": "/assets/worknest/companies/google/logo.webp",
+  "sourceUrl": "https://commons.wikimedia.org/wiki/File:Google_2026_logo.svg",
+  "license": "Public domain; trademark",
+  "author": "Brand owner",
+  "verification": "compared-with-official",
+  "checked": "2026-11-22"
+ },
+ {
+  "company": "google",
+  "assetType": "headquarters",
+  "path": "/assets/worknest/companies/google/cover-{480,1280}.webp",
+  "sourceUrl": "https://commons.wikimedia.org/wiki/File:Googleplex_HQ_(cropped).jpg",
+  "license": "CC BY-SA 4.0",
+  "author": "Asoundd",
+  "verification": "licensed-repository",
+  "checked": "2026-11-22"
+ },
+ {
+  "company": "microsoft",
+  "assetType": "logo",
+  "path": "/assets/worknest/companies/microsoft/logo.webp",
+  "sourceUrl": "https://commons.wikimedia.org/wiki/File:Microsoft_logo_(2012).svg",
+  "license": "Public domain; trademark",
+  "author": "Brand owner",
+  "verification": "licensed-repository",
+  "checked": "2026-11-22"
+ },
+ {
+  "company": "microsoft",
+  "assetType": "headquarters",
+  "path": "/assets/worknest/companies/microsoft/cover-{480,1280}.webp",
+  "sourceUrl": "https://commons.wikimedia.org/wiki/File:Building92microsoft.jpg",
+  "license": "CC BY-SA 4.0",
+  "author": "Coolcaesar",
+  "verification": "licensed-repository",
+  "checked": "2026-11-22"
+ },
+ {
+  "company": "microsoft",
+  "assetType": "interior",
+  "path": "/assets/worknest/companies/microsoft/interior-01-{480,1280}.webp",
+  "sourceUrl": "https://commons.wikimedia.org/wiki/File:Employee_kitchen_in_Microsoft_building_36.jpg",
+  "license": "CC BY-SA 4.0",
+  "author": "Runner1928",
+  "verification": "licensed-repository",
+  "checked": "2026-11-22"
+ },
+ {
+  "company": "ibm",
+  "assetType": "logo",
+  "path": "/assets/worknest/companies/ibm/logo.webp",
+  "sourceUrl": "https://commons.wikimedia.org/wiki/File:IBM_logo.svg",
+  "license": "Public domain; trademark",
+  "author": "Brand owner",
+  "verification": "licensed-repository",
+  "checked": "2026-11-22"
+ },
+ {
+  "company": "ibm",
+  "assetType": "headquarters",
+  "path": "/assets/worknest/companies/ibm/cover-{480,1280}.webp",
+  "sourceUrl": "https://commons.wikimedia.org/wiki/File:IBM_Corporate_HQ,_Armonk,_NY.jpg",
+  "license": "CC BY 2.0",
+  "author": "Mark Hillary",
+  "verification": "licensed-repository",
+  "checked": "2026-11-22"
+ },
+ {
+  "company": "ibm",
+  "assetType": "interior",
+  "path": "/assets/worknest/companies/ibm/interior-01-{480,1280}.webp",
+  "sourceUrl": "https://commons.wikimedia.org/wiki/File:IBM_Armonk_corporate_headquarters_inside_displays.jpg",
+  "license": "CC BY 2.0",
+  "author": "Mark Hillary",
+  "verification": "licensed-repository",
+  "checked": "2026-11-22"
+ },
+ {
+  "company": "nvidia",
+  "assetType": "logo",
+  "path": "/assets/worknest/companies/nvidia/logo.webp",
+  "sourceUrl": "https://commons.wikimedia.org/wiki/File:NVIDIA_logo.svg",
+  "license": "Apache License 2.0; trademark",
+  "author": "Brand owner",
+  "verification": "licensed-repository",
+  "checked": "2026-11-22"
+ },
+ {
+  "company": "nvidia",
+  "assetType": "headquarters",
+  "path": "/assets/worknest/companies/nvidia/cover-{480,1280}.webp",
+  "sourceUrl": "https://commons.wikimedia.org/wiki/File:NVIDIA_Headquarters.jpg",
+  "license": "CC BY-SA 4.0",
+  "author": "Coolcaesar",
+  "verification": "licensed-repository",
+  "checked": "2026-11-22"
+ },
+ {
+  "company": "nvidia",
+  "assetType": "campus",
+  "path": "/assets/worknest/companies/nvidia/campus-01-{480,1280}.webp",
+  "sourceUrl": "https://commons.wikimedia.org/wiki/File:Nvdia_Endeavor_Grand_Opening_entry.jpg",
+  "license": "CC BY-SA 4.0",
+  "author": "Daniel J. Prostak",
+  "verification": "licensed-repository",
+  "checked": "2026-11-22"
+ },
+ {
+  "company": "shopee",
+  "assetType": "logo",
+  "path": "/assets/worknest/companies/shopee/logo.webp",
+  "sourceUrl": "https://commons.wikimedia.org/wiki/File:Shopee_logo.svg",
+  "license": "Public domain; trademark",
+  "author": "Brand owner",
+  "verification": "licensed-repository",
+  "checked": "2026-11-22"
+ },
+ {
+  "company": "shopee",
+  "assetType": "headquarters",
+  "path": "/assets/worknest/companies/shopee/cover-{480,1280}.webp",
+  "sourceUrl": "https://commons.wikimedia.org/wiki/File:5_Science_Park_Drive_(Shopee),_Singapore_(2025)_-_img_08.jpg",
+  "license": "CC BY 4.0",
+  "author": "Chainwit.",
+  "verification": "licensed-repository",
+  "checked": "2026-11-22"
+ },
+ {
+  "company": "shopee",
+  "assetType": "campus",
+  "path": "/assets/worknest/companies/shopee/campus-01-{480,1280}.webp",
+  "sourceUrl": "https://commons.wikimedia.org/wiki/File:5_Science_Park_Drive_(Shopee),_Singapore_(2025)_-_img_04.jpg",
+  "license": "CC BY 4.0",
+  "author": "Chainwit.",
+  "verification": "licensed-repository",
+  "checked": "2026-11-22"
+ },
+ {
+  "company": "grab",
+  "assetType": "logo",
+  "path": "/assets/worknest/companies/grab/logo.webp",
+  "sourceUrl": "https://commons.wikimedia.org/wiki/File:Grab_Logo.svg",
+  "license": "Public domain; trademark",
+  "author": "Brand owner",
+  "verification": "licensed-repository",
+  "checked": "2026-11-22"
+ },
+ {
+  "company": "grab",
+  "assetType": "headquarters",
+  "path": "/assets/worknest/companies/grab/cover-{480,1280}.webp",
+  "sourceUrl": "https://commons.wikimedia.org/wiki/File:Grab_HQ_at_one-north,_Singapore_(2025)_-_img_03_(cropped).jpg",
+  "license": "CC BY 4.0",
+  "author": "Chainwit.",
+  "verification": "licensed-repository",
+  "checked": "2026-11-22"
+ },
+ {
+  "company": "momo",
+  "assetType": "logo",
+  "path": "/assets/worknest/companies/momo/logo.svg",
+  "sourceUrl": "https://homepage.momocdn.net/fileuploads/svg/momo-file-240411162904.svg",
+  "license": "Trademark; identification only",
+  "author": "Brand owner",
+  "verification": "official-site",
+  "checked": "2026-11-22"
+ },
+ {
+  "company": "zalo",
+  "assetType": "logo",
+  "path": "/assets/worknest/companies/zalo/logo.webp",
+  "sourceUrl": "https://commons.wikimedia.org/wiki/File:Zalo_logo_2019.svg",
+  "license": "Public domain; trademark",
+  "author": "Brand owner",
+  "verification": "licensed-repository",
+  "checked": "2026-11-22"
+ },
+ {
+  "company": "tiktok",
+  "assetType": "logo",
+  "path": "/assets/worknest/companies/tiktok/logo.webp",
+  "sourceUrl": "https://commons.wikimedia.org/wiki/File:Tiktok_logo_text.svg",
+  "license": "Public domain; trademark",
+  "author": "Brand owner",
+  "verification": "licensed-repository",
+  "checked": "2026-11-22"
+ },
+ {
+  "company": "tiktok",
+  "assetType": "office",
+  "path": "/assets/worknest/companies/tiktok/cover-{480,1280}.webp",
+  "sourceUrl": "https://commons.wikimedia.org/wiki/File:TikTok_Headquarters.jpg",
+  "license": "CC BY 4.0",
+  "author": "Coolcaesar",
+  "verification": "licensed-repository",
+  "checked": "2026-11-22"
+ },
+ {
+  "company": "techcombank",
+  "assetType": "logo",
+  "path": "/assets/worknest/companies/techcombank/logo.webp",
+  "sourceUrl": "https://commons.wikimedia.org/wiki/File:Techcombank_logo.png",
+  "license": "Public domain; trademark",
+  "author": "Brand owner",
+  "verification": "licensed-repository",
+  "checked": "2026-11-22"
+ },
+ {
+  "company": "techcombank",
+  "assetType": "branch",
+  "path": "/assets/worknest/companies/techcombank/cover-{480,1280}.webp",
+  "sourceUrl": "https://commons.wikimedia.org/wiki/File:Tr%E1%BB%A5_s%E1%BB%9F_Techcombank_chi_nh%C3%A1nh_Th%C3%A0nh_ph%E1%BB%91_H%E1%BB%93_Ch%C3%AD_Minh.jpg",
+  "license": "CC BY-SA 4.0",
+  "author": "Xuanphuocle",
+  "verification": "licensed-repository",
+  "checked": "2026-11-22"
+ },
+ {
+  "company": "tpbank",
+  "assetType": "logo",
+  "path": "/assets/worknest/companies/tpbank/logo.webp",
+  "sourceUrl": "https://commons.wikimedia.org/wiki/File:Logo_TPBank.svg",
+  "license": "Public domain; trademark",
+  "author": "Brand owner",
+  "verification": "compared-with-official",
+  "checked": "2026-11-22"
+ },
+ {
+  "company": "tpbank",
+  "assetType": "branch",
+  "path": "/assets/worknest/companies/tpbank/cover-{480,1280}.webp",
+  "sourceUrl": "https://commons.wikimedia.org/wiki/File:TPBank,_535_Kim_M%C3%A3,_H%C3%A0_N%E1%BB%99i_001.JPG",
+  "license": "CC BY-SA 4.0",
+  "author": "Phan Minh Tuấn",
+  "verification": "licensed-repository",
+  "checked": "2026-11-22"
+ },
+ {
+  "company": "vietcombank",
+  "assetType": "logo",
+  "path": "/assets/worknest/companies/vietcombank/logo.webp",
+  "sourceUrl": "https://commons.wikimedia.org/wiki/File:Vietcombank_logo_fixed.svg",
+  "license": "CC BY-SA 4.0; trademark",
+  "author": "Brand owner",
+  "verification": "licensed-repository",
+  "checked": "2026-11-22"
+ },
+ {
+  "company": "vietcombank",
+  "assetType": "office",
+  "path": "/assets/worknest/companies/vietcombank/cover-{480,1280}.webp",
+  "sourceUrl": "https://commons.wikimedia.org/wiki/File:Ho_Chi_Minh_City,_Vietcombank_Tower,_2020-01_CN-01_(cropped).jpg",
+  "license": "CC BY-SA 4.0",
+  "author": "Steffen Schmitz",
+  "verification": "licensed-repository",
+  "checked": "2026-11-22"
+ },
+ {
+  "company": "mb-bank",
+  "assetType": "logo",
+  "path": "/assets/worknest/companies/mb-bank/logo.webp",
+  "sourceUrl": "https://commons.wikimedia.org/wiki/File:Logo_MB_new.png",
+  "license": "Public domain; trademark",
+  "author": "Brand owner",
+  "verification": "licensed-repository",
+  "checked": "2026-11-22"
+ },
+ {
+  "company": "mb-bank",
+  "assetType": "office",
+  "path": "/assets/worknest/companies/mb-bank/cover-{480,1280}.webp",
+  "sourceUrl": "https://commons.wikimedia.org/wiki/File:Ng%C3%A2n_h%C3%A0ng_Qu%C3%A2n_%C4%90%E1%BB%99i,_21_C%C3%A1t_Linh,_H%C3%A0_N%E1%BB%99i_001.JPG",
+  "license": "CC BY-SA 4.0",
+  "author": "Phan Minh Tuấn",
+  "verification": "licensed-repository",
+  "checked": "2026-11-22"
+ },
+ {
+  "company": "bidv",
+  "assetType": "logo",
+  "path": "/assets/worknest/companies/bidv/logo.webp",
+  "sourceUrl": "https://commons.wikimedia.org/wiki/File:Logo_Bidv_m%E1%BB%9Bi.svg",
+  "license": "Public domain; trademark",
+  "author": "Brand owner",
+  "verification": "licensed-repository",
+  "checked": "2026-11-22"
+ },
+ {
+  "company": "bidv",
+  "assetType": "office",
+  "path": "/assets/worknest/companies/bidv/cover-{480,1280}.webp",
+  "sourceUrl": "https://commons.wikimedia.org/wiki/File:BIDV_Tower,_%C4%90%C3%A0_N%E1%BA%B5ng.jpeg",
+  "license": "CC BY-SA 3.0",
+  "author": "Linhcandng (thảo luận)",
+  "verification": "licensed-repository",
+  "checked": "2026-11-22"
+ },
+ {
+  "company": "vingroup",
+  "assetType": "logo",
+  "path": "/assets/worknest/companies/vingroup/logo.webp",
+  "sourceUrl": "https://commons.wikimedia.org/wiki/File:Vingroup_logo.svg",
+  "license": "Public domain; trademark",
+  "author": "Brand owner",
+  "verification": "compared-with-official",
+  "checked": "2026-11-22"
+ },
+ {
+  "company": "vingroup",
+  "assetType": "office",
+  "path": "/assets/worknest/companies/vingroup/cover-{480,1280}.webp",
+  "sourceUrl": "https://commons.wikimedia.org/wiki/File:Techno_Park_Tower.jpg",
+  "license": "CC BY-SA 4.0",
+  "author": "Hoangdung1410",
+  "verification": "licensed-repository",
+  "checked": "2026-11-22"
+ },
+ {
+  "company": "vinamilk",
+  "assetType": "logo",
+  "path": "/assets/worknest/companies/vinamilk/logo.webp",
+  "sourceUrl": "https://commons.wikimedia.org/wiki/File:Vinamilk_new_logo.svg",
+  "license": "Public domain; trademark",
+  "author": "Brand owner",
+  "verification": "licensed-repository",
+  "checked": "2026-11-22"
+ },
+ {
+  "company": "vinamilk",
+  "assetType": "factory",
+  "path": "/assets/worknest/companies/vinamilk/cover-{480,1280}.webp",
+  "sourceUrl": "https://commons.wikimedia.org/wiki/File:Scuse_Vinamilk4_Sept30_-_Flickr_-_USDAgov.jpg",
+  "license": "Public domain",
+  "author": "U.S. Department of Agriculture",
+  "verification": "licensed-repository",
+  "checked": "2026-11-22"
+ },
+ {
+  "company": "vinamilk",
+  "assetType": "product",
+  "path": "/assets/worknest/companies/vinamilk/product-01-{480,1280}.webp",
+  "sourceUrl": "https://commons.wikimedia.org/wiki/File:Vinamilk_old_and_2023_branding.jpg",
+  "license": "CC BY-SA 4.0",
+  "author": "Pdhadam",
+  "verification": "licensed-repository",
+  "checked": "2026-11-22"
+ },
+ {
+  "company": "masan",
+  "assetType": "logo",
+  "path": "/assets/worknest/companies/masan/logo.webp",
+  "sourceUrl": "https://commons.wikimedia.org/wiki/File:Masan-group.svg",
+  "license": "CC0; trademark",
+  "author": "Brand owner",
+  "verification": "compared-with-official",
+  "checked": "2026-11-22"
+ },
+ {
+  "company": "masan",
+  "assetType": "store",
+  "path": "/assets/worknest/companies/masan/cover-{480,1280}.webp",
+  "sourceUrl": "https://commons.wikimedia.org/wiki/File:Inside_WinMart%2B_of_Y%C3%AAn_H%C3%B2a_Parkview_City_15-02-2026_E2.jpg",
+  "license": "CC BY-SA 4.0",
+  "author": "Hoàng Đức Xuyên T59",
+  "verification": "licensed-repository",
+  "checked": "2026-11-22"
+ },
+ {
+  "company": "the-gioi-di-dong",
+  "assetType": "logo",
+  "path": "/assets/worknest/companies/the-gioi-di-dong/logo.webp",
+  "sourceUrl": "https://commons.wikimedia.org/wiki/File:Logo_Thegioididong.png",
+  "license": "Public domain; trademark",
+  "author": "Brand owner",
+  "verification": "licensed-repository",
+  "checked": "2026-11-22"
+ },
+ {
+  "company": "the-gioi-di-dong",
+  "assetType": "store",
+  "path": "/assets/worknest/companies/the-gioi-di-dong/cover-{480,1280}.webp",
+  "sourceUrl": "https://commons.wikimedia.org/wiki/File:Thegioididong,_261_Phan_Dinh_Phung,_Da_Lat.jpg",
+  "license": "CC BY-SA 3.0",
+  "author": "Diane Selwyn",
+  "verification": "licensed-repository",
+  "checked": "2026-11-22"
+ },
+ {
+  "company": "the-gioi-di-dong",
+  "assetType": "store",
+  "path": "/assets/worknest/companies/the-gioi-di-dong/store-01-{480,1280}.webp",
+  "sourceUrl": "https://commons.wikimedia.org/wiki/File:Thegioididong_Hoi_An_in_2015.jpg",
+  "license": "CC BY-SA 4.0",
+  "author": "Vuong Tri Binh",
+  "verification": "licensed-repository",
+  "checked": "2026-11-22"
+ },
+ {
+  "company": "unilever",
+  "assetType": "logo",
+  "path": "/assets/worknest/companies/unilever/logo.webp",
+  "sourceUrl": "https://commons.wikimedia.org/wiki/File:Unilever_text_logo.svg",
+  "license": "Public domain; trademark",
+  "author": "Brand owner",
+  "verification": "licensed-repository",
+  "checked": "2026-11-22"
+ },
+ {
+  "company": "unilever",
+  "assetType": "headquarters",
+  "path": "/assets/worknest/companies/unilever/cover-{480,1280}.webp",
+  "sourceUrl": "https://commons.wikimedia.org/wiki/File:Unilever_House_Mars_2014_01.jpg",
+  "license": "CC BY-SA 3.0",
+  "author": "Arild Vågen",
+  "verification": "licensed-repository",
+  "checked": "2026-11-22"
+ },
+ {
+  "company": "unilever",
+  "assetType": "interior",
+  "path": "/assets/worknest/companies/unilever/interior-01-{480,1280}.webp",
+  "sourceUrl": "https://commons.wikimedia.org/wiki/File:Unilever_House_interior_-_04.jpg",
+  "license": "CC BY-SA 4.0",
+  "author": "The wub",
+  "verification": "licensed-repository",
+  "checked": "2026-11-22"
+ },
+ {
+  "company": "du-an-mt",
+  "assetType": "logo",
+  "path": "/assets/worknest/companies/demo/du-an-mt/logo.svg",
+  "sourceUrl": "WorkNest",
+  "license": "Original",
+  "author": "WorkNest",
+  "verification": "demo",
+  "checked": "2026-11-22"
+ },
+ {
+  "company": "giai-phap-sd",
+  "assetType": "logo",
+  "path": "/assets/worknest/companies/demo/giai-phap-sd/logo.svg",
+  "sourceUrl": "WorkNest",
+  "license": "Original",
+  "author": "WorkNest",
+  "verification": "demo",
+  "checked": "2026-11-22"
+ },
+ {
+  "company": "agency-lt",
+  "assetType": "logo",
+  "path": "/assets/worknest/companies/demo/agency-lt/logo.svg",
+  "sourceUrl": "WorkNest",
+  "license": "Original",
+  "author": "WorkNest",
+  "verification": "demo",
+  "checked": "2026-11-22"
+ },
+ {
+  "company": "minh-triet-studio",
+  "assetType": "logo",
+  "path": "/assets/worknest/companies/demo/minh-triet-studio/logo.svg",
+  "sourceUrl": "WorkNest",
+  "license": "Original",
+  "author": "WorkNest",
+  "verification": "demo",
+  "checked": "2026-11-22"
+ },
+ {
+  "company": "thu-content",
+  "assetType": "logo",
+  "path": "/assets/worknest/companies/demo/thu-content/logo.svg",
+  "sourceUrl": "WorkNest",
+  "license": "Original",
+  "author": "WorkNest",
+  "verification": "demo",
+  "checked": "2026-11-22"
+ },
+ {
+  "company": "gameverse-studio",
+  "assetType": "logo",
+  "path": "/assets/worknest/companies/demo/gameverse-studio/logo.svg",
+  "sourceUrl": "WorkNest",
+  "license": "Original",
+  "author": "WorkNest",
+  "verification": "demo",
+  "checked": "2026-11-22"
+ },
+ {
+  "company": "vida-digital",
+  "assetType": "logo",
+  "path": "/assets/worknest/companies/demo/vida-digital/logo.svg",
+  "sourceUrl": "WorkNest",
+  "license": "Original",
+  "author": "WorkNest",
+  "verification": "demo",
+  "checked": "2026-11-22"
+ },
+ {
+  "company": "techflow",
+  "assetType": "logo",
+  "path": "/assets/worknest/companies/demo/techflow/logo.svg",
+  "sourceUrl": "WorkNest",
+  "license": "Original",
+  "author": "WorkNest",
+  "verification": "demo",
+  "checked": "2026-11-22"
+ },
+ {
+  "company": "traveltech",
+  "assetType": "logo",
+  "path": "/assets/worknest/companies/demo/traveltech/logo.svg",
+  "sourceUrl": "WorkNest",
+  "license": "Original",
+  "author": "WorkNest",
+  "verification": "demo",
+  "checked": "2026-11-22"
+ },
+ {
+  "company": "nextgen-commerce",
+  "assetType": "logo",
+  "path": "/assets/worknest/companies/demo/nextgen-commerce/logo.svg",
+  "sourceUrl": "WorkNest",
+  "license": "Original",
+  "author": "WorkNest",
+  "verification": "demo",
+  "checked": "2026-11-22"
+ },
+ {
+  "company": "fintech-solutions",
+  "assetType": "logo",
+  "path": "/assets/worknest/companies/demo/fintech-solutions/logo.svg",
+  "sourceUrl": "WorkNest",
+  "license": "Original",
+  "author": "WorkNest",
+  "verification": "demo",
+  "checked": "2026-11-22"
+ },
+ {
+  "company": "techvision",
+  "assetType": "logo",
+  "path": "/assets/worknest/companies/demo/techvision/logo.svg",
+  "sourceUrl": "WorkNest",
+  "license": "Original",
+  "author": "WorkNest",
+  "verification": "demo",
+  "checked": "2026-11-22"
+ },
+ {
+  "company": "brandmax",
+  "assetType": "logo",
+  "path": "/assets/worknest/companies/demo/brandmax/logo.svg",
+  "sourceUrl": "WorkNest",
+  "license": "Original",
+  "author": "WorkNest",
+  "verification": "demo",
+  "checked": "2026-11-22"
+ },
+ {
+  "company": "innovatepro",
+  "assetType": "logo",
+  "path": "/assets/worknest/companies/demo/innovatepro/logo.svg",
+  "sourceUrl": "WorkNest",
+  "license": "Original",
+  "author": "WorkNest",
+  "verification": "demo",
+  "checked": "2026-11-22"
+ },
+ {
+  "company": "talentcore-hr",
+  "assetType": "logo",
+  "path": "/assets/worknest/companies/demo/talentcore-hr/logo.svg",
+  "sourceUrl": "WorkNest",
+  "license": "Original",
+  "author": "WorkNest",
+  "verification": "demo",
+  "checked": "2026-11-22"
+ },
+ {
+  "company": "growthpartners",
+  "assetType": "logo",
+  "path": "/assets/worknest/companies/demo/growthpartners/logo.svg",
+  "sourceUrl": "WorkNest",
+  "license": "Original",
+  "author": "WorkNest",
+  "verification": "demo",
+  "checked": "2026-11-22"
+ },
+ {
+  "company": "projectsphere",
+  "assetType": "logo",
+  "path": "/assets/worknest/companies/demo/projectsphere/logo.svg",
+  "sourceUrl": "WorkNest",
+  "license": "Original",
+  "author": "WorkNest",
+  "verification": "demo",
+  "checked": "2026-11-22"
+ },
+ {
+  "company": "creativehive",
+  "assetType": "logo",
+  "path": "/assets/worknest/companies/demo/creativehive/logo.svg",
+  "sourceUrl": "WorkNest",
+  "license": "Original",
+  "author": "WorkNest",
+  "verification": "demo",
+  "checked": "2026-11-22"
+ },
+ {
+  "company": "ecommerce-experts",
+  "assetType": "logo",
+  "path": "/assets/worknest/companies/demo/ecommerce-experts/logo.svg",
+  "sourceUrl": "WorkNest",
+  "license": "Original",
+  "author": "WorkNest",
+  "verification": "demo",
+  "checked": "2026-11-22"
+ },
+ {
+  "company": "digital-transform",
+  "assetType": "logo",
+  "path": "/assets/worknest/companies/demo/digital-transform/logo.svg",
+  "sourceUrl": "WorkNest",
+  "license": "Original",
+  "author": "WorkNest",
+  "verification": "demo",
+  "checked": "2026-11-22"
+ }
+]

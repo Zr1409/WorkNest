@@ -1,0 +1,858 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --momo-mark: 324 100% 32%;
+    /* WorkNest Solid Blue Design System — nền trắng ngà ấm #FAF8F4 (cảm hứng freshnet.in), bề mặt #FFFFFF, chữ #172B4D, navy #14284B, không gradient, không tím */
+    --background: 40 33% 97%;           /* #FAF8F4 trắng ngà ấm */
+    --foreground: 218 54% 19%;          /* #172B4D text */
+    --navy: 218 58% 19%;                /* #14284B navy */
+    --card: 0 0% 100%;                  /* #FFFFFF surface */
+    --card-foreground: 218 54% 19%;     /* #172B4D */
+    --popover: 0 0% 100%;
+    --popover-foreground: 218 54% 19%;
+    --surface-elevated: 0 0% 100%;      /* modal, dropdown */
+    --surface-sunken: 40 24% 94%;       /* #F3F0EA */
+
+    /* Neutral roles */
+    --muted: 40 24% 94%;                /* #F3F0EA */
+    --muted-foreground: 215 16% 42%;    /* #5A677A — đủ 4.5:1 trên nền ngà */
+    --accent: 219 70% 96%;              /* #EEF3FC tint: mục chọn, chip */
+    --accent-foreground: 221 70% 41%;
+    --border: 38 22% 89%;               /* #E8E3DA viền ấm */
+    --border-strong: 36 14% 78%;        /* #CFC8BC */
+    --input: 36 16% 83%;                /* #D9D3C8 */
+    --ring: 221 69% 46%;                /* #2457C5 */
+
+    /* Brand: WorkNest Solid Blue #2457C5 · Secondary Blue #3185F5 (không gradient, không tím) */
+    --primary: 221 69% 46%;             /* #2457C5 */
+    --primary-foreground: 0 0% 100%;
+    --secondary-blue: 214 91% 58%;      /* #3185F5 */
+    --primary-50: 219 70% 96%;          /* #EEF3FC */
+    --primary-100: 219 67% 92%;         /* #DCE6F8 */
+    --primary-200: 218 72% 86%;
+    --primary-300: 216 74% 75%;
+    --primary-400: 214 91% 58%;         /* #3185F5 */
+    --primary-500: 221 69% 46%;         /* #2457C5 */
+    --primary-600: 221 70% 39%;         /* #1E49A8 */
+    --primary-700: 221 70% 32%;         /* #193D8C */
+    --primary-800: 220 68% 26%;
+    --primary-900: 219 62% 20%;
+    --primary-950: 218 58% 14%;
+    --primary-text: 221 70% 41%;        /* #1F4DB3 chữ/link */
+
+    /* Secondary: tint xanh + thang trung tính navy */
+    --secondary: 220 64% 95%;
+    --secondary-foreground: 221 70% 41%;
+    --secondary-50: 40 33% 97%;
+    --secondary-100: 40 24% 94%;
+    --secondary-200: 38 20% 88%;
+    --secondary-300: 214 25% 78%;
+    --secondary-400: 216 14% 53%;
+    --secondary-500: 216 20% 40%;
+    --secondary-600: 217 30% 30%;
+    --secondary-700: 218 49% 27%;       /* #233B66 ink-2 */
+    --secondary-800: 218 58% 19%;
+    --secondary-900: 218 60% 13%;
+    --secondary-950: 220 60% 8%;
+
+    /* Brand accent: Amber (logo) #F2B632 (điểm nhấn, KHÔNG dùng làm hover) */
+    --brand-accent: 41 88% 57%;
+    --brand-accent-foreground: 218 58% 19%;
+    --brand-accent-50: 48 100% 96%;
+    --brand-accent-100: 48 96% 89%;
+    --brand-accent-600: 32 95% 44%;
+    --brand-accent-700: 26 90% 37%;
+
+    /* Semantic (mỗi màu có 50/100/500/600/700 + foreground) */
+    --success: 142 72% 29%;
+    --success-foreground: 0 0% 100%;
+    --success-50: 138 76% 97%;
+    --success-100: 141 84% 93%;
+    --success-500: 142 72% 29%;
+    --success-600: 142 76% 24%;
+    --success-700: 143 64% 20%;
+
+    --warning: 38 92% 50%;
+    --warning-foreground: 26 83% 14%;
+    --warning-50: 48 100% 96%;
+    --warning-100: 48 96% 89%;
+    --warning-500: 38 92% 50%;
+    --warning-600: 32 95% 42%;
+    --warning-700: 35 92% 32%;
+
+    --destructive: 4 77% 40%;           /* #B42318 */
+    --destructive-foreground: 0 0% 100%;
+    --destructive-50: 5 86% 97%;        /* #FEF1F0 */
+    --destructive-100: 5 70% 92%;
+    --destructive-500: 4 77% 40%;
+    --destructive-600: 4 78% 34%;
+    --destructive-700: 4 74% 28%;
+
+    /* Alias --error -> --destructive để tương thích ngược */
+    --error: 4 77% 40%;
+    --error-foreground: 0 0% 100%;
+    --error-50: 5 86% 97%;
+    --error-100: 5 70% 92%;
+    --error-500: 4 77% 40%;
+    --error-600: 4 78% 34%;
+    --error-700: 4 74% 28%;
+
+    --info: 201 96% 36%;
+    --info-foreground: 0 0% 100%;
+    --info-50: 204 100% 97%;
+    --info-100: 204 94% 94%;
+    --info-500: 201 96% 36%;
+    --info-600: 200 98% 30%;
+    --info-700: 202 80% 24%;
+
+    /* Charts (phân biệt tốt cho người mù màu) */
+    --chart-1: 221 69% 46%;
+    --chart-2: 38 92% 50%;
+    --chart-3: 218 58% 19%;
+    --chart-4: 173 45% 45%;
+    --chart-5: 201 96% 36%;
+    --chart-6: 4 77% 40%;
+
+    /* Mái (cam của logo): CTA chính trên nền navy, luôn đi với chữ navy */
+    --roof: 28 91% 61%;
+    --roof-hover: 28 91% 68%;
+    --roof-active: 25 82% 54%;
+    --roof-soft: 30 100% 95%;
+    --roof-text: 22 85% 34%;
+
+    /* Tổ (xanh ngọc của logo): freelancer, tiền công, tiến độ */
+    --nest: 183 78% 27%;
+    --nest-hover: 183 80% 22%;
+    --nest-soft: 178 45% 93%;
+    --nest-text: 183 80% 24%;
+    --nest-bright: 176 52% 62%;
+
+    /* "Gradient" giữ tên cho tương thích nhưng là màu đặc: v2 dùng dải tiêu đề navy đặc, không gradient hero */
+
+    /* Elevation (bóng tinh tế, không neon/glow) */
+    --shadow-xs: 0 1px 2px 0 hsl(218 58% 19% / .04);
+    --shadow-sm: 0 1px 3px 0 hsl(218 58% 19% / .06), 0 1px 2px -1px hsl(218 58% 19% / .04);
+    --shadow-md: 0 6px 16px -4px hsl(218 58% 19% / .08), 0 2px 6px -2px hsl(218 58% 19% / .04);
+    --shadow-lg: 0 14px 32px -8px hsl(218 58% 19% / .12), 0 4px 10px -4px hsl(218 58% 19% / .05);
+    --shadow-xl: 0 24px 48px -12px hsl(218 58% 19% / .16), 0 8px 16px -6px hsl(218 58% 19% / .06);
+    --shadow-card: 0 1px 2px 0 hsl(218 58% 19% / .04), 0 4px 12px -2px hsl(218 58% 19% / .04);
+    --shadow-card-hover: 0 8px 20px -6px hsl(218 58% 19% / .10), 0 2px 6px -2px hsl(218 58% 19% / .05);
+    --shadow-dropdown: 0 10px 28px -6px hsl(218 58% 19% / .12), 0 2px 8px -2px hsl(218 58% 19% / .05);
+    --shadow-modal: 0 24px 56px -12px hsl(218 58% 19% / .20), 0 8px 20px -6px hsl(218 58% 19% / .08);
+    --shadow-glow: 0 4px 14px -2px hsl(218 58% 19% / .10);
+    --inset-highlight: inset 0 1px 0 0 hsl(0 0% 100% / .6);
+
+    /* WorkNest Icons: điểm nhấn thương hiệu xanh đặc đồng bộ logo & WorkNest primary (#2457C5) */
+    --wn-icon-accent: #2457C5;
+
+    /* Shape & motion (Button/Input: 10px · Card: 16px · Modal: 18px) */
+    --radius: 0.75rem;
+    --ease-out: cubic-bezier(.2, .8, .2, 1);
+    --ease-in-out: cubic-bezier(.65, 0, .35, 1);
+    --dur-fast: 120ms;
+    --dur-base: 180ms;
+    --dur-slow: 260ms;
+    --dur-xslow: 420ms;
+    /* Hệ motion (giai đoạn 45): mỗi loại tương tác một nhịp riêng, không dùng chung một thời lượng */
+    --dur-micro: 160ms;
+    --dur-button: 200ms;
+    --dur-card: 280ms;
+    --dur-dropdown: 220ms;
+    --dur-modal: 260ms;
+    --dur-reveal: 600ms;
+    --dur-hero: 900ms;
+    --ease-out-expo: cubic-bezier(.16, 1, .3, 1);
+    --ease-spring: cubic-bezier(.34, 1.36, .64, 1);
+  }
+
+  .dark {
+    --background: 218 40% 8%;
+    --foreground: 210 40% 96%;
+    --card: 218 36% 11%;
+    --card-foreground: 210 40% 96%;
+    --popover: 218 36% 12%;
+    --popover-foreground: 210 40% 96%;
+    --surface-elevated: 218 32% 14%;
+    --surface-sunken: 218 42% 6%;
+
+    --muted: 218 28% 16%;
+    --muted-foreground: 220 14% 66%;
+    --accent: 218 30% 19%;
+    --accent-foreground: 210 40% 96%;
+    --border: 218 24% 21%;
+    --border-strong: 218 20% 29%;
+    --input: 218 24% 25%;
+    --ring: 217 85% 70%;
+
+    /* primary GIỮ NGUYÊN 600 để chữ trắng đạt AA; chữ/link dùng 400 */
+    --primary: 221 69% 50%;
+    --primary-foreground: 0 0% 100%;
+    --primary-text: 216 85% 74%;
+    /* các bậc 200–950 giữ nguyên như light. Riêng 50/100 (nền tint: vòng icon, nhãn, dải nền) đổi sang xanh tối,
+       vì nhiều thành phần dùng bg-primary-50 mà không có biến thể dark: — trước đây hiện thành mảng sáng chói. */
+    --primary-50: 220 42% 17%;
+    --primary-100: 220 40% 23%;
+
+    --secondary: 218 30% 18%;
+    --secondary-foreground: 210 40% 96%;
+
+    --brand-accent: 38 92% 56%;
+    --success: 158 64% 42%;
+    --warning: 38 92% 56%;
+    --destructive: 351 83% 62%;
+    --error: 351 83% 62%;
+    --info: 199 89% 56%;
+
+    --roof-soft: 25 40% 18%;
+    --roof-text: 28 91% 70%;
+    --nest-soft: 185 40% 15%;
+    --nest-text: 176 52% 66%;
+
+    --wn-icon-accent: #60A5FA;
+
+    --shadow-xs: 0 1px 2px 0 hsl(0 0% 0% / .4);
+    --shadow-sm: 0 1px 3px 0 hsl(0 0% 0% / .5);
+    --shadow-md: 0 8px 20px -6px hsl(0 0% 0% / .55);
+    --shadow-lg: 0 20px 44px -12px hsl(0 0% 0% / .65);
+    --shadow-xl: 0 32px 64px -16px hsl(0 0% 0% / .75);
+    --inset-highlight: inset 0 1px 0 0 hsl(0 0% 100% / .05);
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  html {
+    scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    @apply bg-background text-foreground font-sans antialiased selection:bg-primary/20 selection:text-primary-text;
+    font-feature-settings: "cv11", "ss01";
+    line-height: 1.65;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    @apply font-display tracking-tight text-balance;
+  }
+
+  :focus-visible {
+    outline: 2px solid hsl(var(--ring));
+    outline-offset: 2px;
+  }
+
+  /* Ẩn spinner cho input[type=number] */
+  input[type="number"]::-webkit-inner-spin-button,
+  input[type="number"]::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+  input[type="number"] {
+    -moz-appearance: textfield;
+  }
+
+  /* Ẩn icon time picker mặc định trên WebKit */
+  input[type="time"]::-webkit-calendar-picker-indicator {
+    opacity: 0;
+    display: none;
+    -webkit-appearance: none;
+  }
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: hsl(var(--muted-foreground) / 0.25);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: hsl(var(--muted-foreground) / 0.45);
+}
+
+.message-dropdown-scroll {
+  overflow-y: scroll;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  scrollbar-color: hsl(var(--primary) / 0.65) hsl(var(--muted) / 0.8);
+}
+
+.message-dropdown-scroll::-webkit-scrollbar {
+  width: 10px;
+}
+
+.message-dropdown-scroll::-webkit-scrollbar-track {
+  background: hsl(var(--muted) / 0.8);
+  border-radius: 9999px;
+}
+
+.message-dropdown-scroll::-webkit-scrollbar-thumb {
+  background: hsl(var(--primary) / 0.65);
+  border: 2px solid hsl(var(--muted) / 0.8);
+  border-radius: 9999px;
+}
+
+.message-dropdown-scroll::-webkit-scrollbar-thumb:hover {
+  background: hsl(var(--primary));
+}
+
+.chatbot-suggestions-scroll {
+  scrollbar-width: none;
+}
+
+.chatbot-suggestions-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.chatbot-messages-scroll [data-orientation="vertical"] {
+  width: 10px;
+  border: 1px solid hsl(var(--border));
+  border-radius: 9999px;
+  background: hsl(var(--muted));
+}
+
+.chatbot-messages-scroll [data-orientation="vertical"] > div {
+  border-radius: 9999px;
+  background: hsl(var(--primary) / 0.6);
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: hsl(var(--muted-foreground) / 0.25) transparent;
+}
+
+::selection {
+  background: hsl(var(--primary) / 0.2);
+  color: hsl(var(--primary-text));
+}
+
+/* Fluid Typography & Design System Utilities */
+@layer utilities {
+  .text-display {
+    font-family: theme("fontFamily.display");
+    font-size: clamp(2.375rem, 4.8vw + 1rem, 4.25rem);
+    font-weight: 700;
+    line-height: 1.08;
+    letter-spacing: -0.035em;
+  }
+
+  .text-h1 {
+    font-family: theme("fontFamily.display");
+    font-size: clamp(1.875rem, 2.8vw + 1rem, 2.75rem);
+    font-weight: 700;
+    line-height: 1.14;
+    letter-spacing: -0.03em;
+  }
+
+  .text-h2 {
+    font-family: theme("fontFamily.display");
+    font-size: clamp(1.625rem, 2vw + 1rem, 2.25rem);
+    font-weight: 700;
+    line-height: 1.18;
+    letter-spacing: -0.025em;
+  }
+
+  .text-h3 {
+    font-family: theme("fontFamily.display");
+    font-size: 1.25rem;
+    font-weight: 600;
+    line-height: 1.3;
+    letter-spacing: -0.01em;
+  }
+
+  .text-body-lg {
+    font-size: 1.125rem;
+    font-weight: 400;
+    line-height: 1.65;
+  }
+
+  .text-overline {
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    line-height: 1.3;
+    letter-spacing: 0.08em;
+  }
+
+  /* Nhãn đầu mục: gạch ngắn + chữ in hoa nhỏ, dùng trên tiêu đề section */
+  .eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.75rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    line-height: 1.3;
+    color: hsl(var(--primary-text));
+  }
+  .eyebrow::before {
+    content: '';
+    width: 1.75rem;
+    height: 2px;
+    border-radius: 2px;
+    background: currentColor;
+  }
+  .eyebrow-on-dark {
+    color: hsl(0 0% 100% / 0.85);
+  }
+
+  /* Tiêu đề trang (H1) */
+  .text-title {
+    font-family: theme("fontFamily.display");
+    font-size: clamp(1.75rem, 1.4rem + 1.2vw, 2.375rem);
+    font-weight: 700;
+    line-height: 1.18;
+    letter-spacing: -0.03em;
+  }
+
+  .text-h4 {
+    font-family: theme("fontFamily.display");
+    font-size: 1.0625rem;
+    font-weight: 600;
+    line-height: 1.5rem;
+  }
+
+  .text-caption {
+    font-size: 0.8125rem;
+    line-height: 1.125rem;
+  }
+
+  /* Các phần của trình duyệt cũng theo bảng màu */
+  input,
+  textarea,
+  [contenteditable] {
+    caret-color: hsl(var(--primary));
+  }
+  table,
+  time {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .card-lift {
+    transition: transform var(--dur-base) var(--ease-out), box-shadow var(--dur-base) var(--ease-out),
+      border-color var(--dur-base) var(--ease-out);
+  }
+  .card-lift:focus-within {
+    border-color: hsl(var(--primary) / .45);
+  }
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .card-lift:hover {
+      transform: translateY(-2px);
+      border-color: hsl(var(--primary) / .35);
+      box-shadow: var(--shadow-md);
+    }
+  }
+
+  /* Gạch chân menu: mọc từ giữa khi rê chuột, giữ nguyên ở mục đang mở (chỉ animate transform) */
+  .nav-underline::after {
+    content: '';
+    position: absolute;
+    left: 0.75rem;
+    right: 0.75rem;
+    bottom: 0;
+    height: 2px;
+    border-radius: 2px;
+    background: hsl(var(--primary));
+    transform: scaleX(0);
+    transition: transform var(--dur-base) var(--ease-out);
+  }
+  .nav-underline:hover::after,
+  .nav-underline:focus-visible::after,
+  .nav-underline[data-active='true']::after {
+    transform: scaleX(1);
+  }
+  .nav-underline:not([data-active='true']):hover::after {
+    background: hsl(var(--primary) / .45);
+  }
+
+  .img-zoom img {
+    transition: transform 600ms var(--ease-out);
+  }
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .img-zoom:hover img,
+    .img-zoom:focus-within img {
+      transform: scale(1.04);
+    }
+  }
+
+  .glass {
+    background: hsl(var(--card) / 0.8);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+  }
+
+  .glass-card {
+    background: hsl(var(--card) / 0.85);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid hsl(var(--border) / 0.8);
+  }
+
+  /* Tên cũ giữ lại cho tương thích; v2 không dùng chữ gradient */
+  .gradient-text {
+    color: hsl(var(--primary-text));
+  }
+
+  .gradient-text-subtle {
+    color: hsl(var(--foreground));
+  }
+
+  .hover-lift {
+    transition: transform var(--dur-base) var(--ease-out), box-shadow var(--dur-base) var(--ease-out), border-color var(--dur-base) var(--ease-out);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .hover-lift:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-md);
+    }
+  }
+
+  .hover-lift-subtle {
+    transition: transform var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .hover-lift-subtle:hover {
+      transform: translateY(-1px);
+    }
+  }
+
+  .skeleton {
+    position: relative;
+    overflow: hidden;
+    background-color: hsl(var(--muted));
+  }
+
+}
+
+/*
+ * Chuyển động vào trang và khi cuộn. Không bao giờ để nội dung ẩn chờ JavaScript:
+ * trang chỉ đổi opacity (transform sẽ làm hỏng position: fixed bên trong), khối hiện dần chạy
+ * bằng scroll timeline của CSS, trình duyệt không hỗ trợ thì thấy nội dung ngay.
+ */
+@media screen and (prefers-reduced-motion: no-preference) {
+  .page-enter {
+    animation: page-enter 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .tab-panel-enter {
+    animation: page-enter 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .hero-enter {
+    animation: rise-soft 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  /* Chữ hero hiện dần từ dưới lên theo từng dòng; đặt --i cho dòng thứ mấy. */
+  .text-reveal {
+    animation: text-reveal 720ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation-delay: calc(var(--i, 0) * 90ms + 80ms);
+  }
+  /* Ảnh nền hero thu nhỏ rất chậm khi vào trang (chỉ transform, không gây dịch bố cục) */
+  .hero-photo-settle img {
+    animation: hero-settle 2400ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  /* Phần tử trang trí trôi nhẹ lên xuống */
+  .float-soft {
+    animation: float-soft 6s ease-in-out infinite;
+  }
+  /* Phần tử trong nhóm hiện lần lượt; đặt --i (0, 1, 2…) bằng style. */
+  .stagger-item {
+    animation: rise-soft 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation-delay: calc(var(--i, 0) * 55ms);
+  }
+  @supports (animation-timeline: view()) {
+    .reveal {
+      animation: reveal-scroll linear both;
+      animation-timeline: view();
+      animation-range: entry 0px entry 160px;
+    }
+    .reveal:focus-within {
+      animation: none;
+    }
+  }
+}
+
+/*
+ * Giao diện tối: secondary-500/600 là navy đậm (dùng cho chữ phụ ở nền sáng) nên gần như vô hình trên nền tối
+ * (đo được 1,88:1 ở nhãn sidebar). Chỉ đổi màu CHỮ; bg-secondary-600 (avatar chữ cái) giữ nguyên.
+ */
+.dark .text-secondary-500,
+.dark .text-secondary-600 {
+  color: hsl(var(--muted-foreground));
+}
+
+/* Chữ trạng thái rỗng của AntD mặc định không đủ tương phản */
+.ant-empty .ant-empty-description {
+  color: hsl(var(--muted-foreground));
+}
+
+@keyframes page-enter {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes rise-soft {
+  from { opacity: 0.01; translate: 0 10px; }
+  to { opacity: 1; translate: 0 0; }
+}
+
+@keyframes reveal-scroll {
+  from { opacity: 0.72; translate: 0 14px; }
+  to { opacity: 1; translate: 0 0; }
+}
+
+/* Logo WorkNest (components/common/Logo.tsx): sắc nét, không nền glow/gradient mờ phía sau */
+.wn-logo-mark { transform-origin: center; transition: transform var(--dur-base) var(--ease-out); }
+.wn-logo:hover .wn-logo-mark { transform: scale(1.04); }
+
+/* Linh vật chatbot (components/common/ChatMascot.tsx): nhún nhảy, chớp mắt, vẫy tay */
+.wn-pet-bounce { transform-box: view-box; transform-origin: 50px 94px; }
+.wn-pet-shadow { transform-box: view-box; transform-origin: 50px 96px; }
+.wn-pet-blink { transform-box: view-box; transform-origin: 50px 62px; }
+.wn-pet-wave { transform-box: view-box; transform-origin: 76px 68px; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .wn-pet-bounce { animation: wn-pet-bounce 2.4s ease-in-out infinite; }
+  .wn-pet-shadow { animation: wn-pet-shadow 2.4s ease-in-out infinite; }
+  .wn-pet-blink { animation: wn-pet-blink 4.2s ease-in-out infinite; }
+  .wn-pet-wave { animation: wn-pet-wave 1.4s ease-in-out infinite alternate; }
+}
+
+@keyframes wn-pet-bounce {
+  0%, 100% { transform: translateY(0) scale(1, 1); }
+  15% { transform: translateY(0) scale(1.06, 0.94); }
+  40% { transform: translateY(-8px) scale(0.97, 1.04); }
+  60% { transform: translateY(-8px) scale(0.97, 1.04); }
+  82% { transform: translateY(0) scale(1.04, 0.96); }
+}
+@keyframes wn-pet-shadow {
+  0%, 100%, 15%, 82% { transform: scale(1); opacity: .14; }
+  40%, 60% { transform: scale(0.75); opacity: .08; }
+}
+@keyframes wn-pet-blink {
+  0%, 90%, 100% { transform: scaleY(1); }
+  94% { transform: scaleY(0.1); }
+}
+@keyframes wn-pet-wave {
+  from { transform: rotate(-14deg); }
+  to { transform: rotate(18deg); }
+}
+
+/* Reduced Motion Accessibility */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .hover-lift:hover,
+  .hover-lift-subtle:hover {
+    transform: none !important;
+  }
+}
+
+@keyframes text-reveal {
+  from { opacity: 0; transform: translateY(0.6em); clip-path: inset(0 0 100% 0); }
+  to { opacity: 1; transform: none; clip-path: inset(0 0 -10% 0); }
+}
+@keyframes hero-settle {
+  from { transform: scale(1.06); }
+  to { transform: scale(1); }
+}
+@keyframes float-soft {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+
+/*
+ * Hệ motion giai đoạn 45: parallax hero, lớp hiện dần, thẻ nghiêng 3D.
+ * Chỉ dùng transform/translate/opacity/clip-path; tắt hết khi người dùng chọn giảm chuyển động.
+ */
+/* Lớp parallax: hooks/useHeroMotion.ts ghi --px/--py (-1..1); --depth là số px lệch tối đa. Dùng `translate`
+   riêng để không đè transform của animation khác trên cùng phần tử. */
+.parallax-layer {
+  translate: calc(var(--px, 0) * var(--depth, 0) * 1px) calc(var(--py, 0) * var(--depth, 0) * 1px);
+  transition: translate 700ms var(--ease-out-expo);
+}
+
+@media screen and (prefers-reduced-motion: no-preference) {
+  /* Khối hiện lên theo lớp: cắt dần từ dưới lên kèm nâng nhẹ */
+  .layer-reveal {
+    animation: layer-reveal var(--dur-hero) var(--ease-out-expo) both;
+    animation-delay: var(--delay, 320ms);
+  }
+  /* Hình trang trí trôi chậm theo thời gian */
+  .float-slow {
+    animation: float-slow 14s ease-in-out infinite;
+  }
+  /* Hero ra khỏi màn hình thì dừng các chuyển động lặp */
+  [data-inview='false'] .float-soft,
+  [data-inview='false'] .float-slow {
+    animation-play-state: paused;
+  }
+}
+
+/* Thẻ nghiêng 3D theo chuột (lib/tilt.ts ghi --rx/--ry, tối đa ~4°), kết hợp với .card-lift */
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .card-lift.tilt-card {
+    transition: transform var(--dur-card) var(--ease-out-expo), box-shadow var(--dur-card) var(--ease-out),
+      border-color var(--dur-card) var(--ease-out);
+  }
+  .card-lift.tilt-card:hover {
+    transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(-4px);
+    box-shadow: var(--shadow-lg);
+  }
+}
+
+@keyframes layer-reveal {
+  from { opacity: 0; clip-path: inset(22% 0 0 0 round 16px); transform: translateY(28px) scale(.98); }
+  to { opacity: 1; clip-path: inset(0 0 0 0 round 16px); transform: none; }
+}
+@keyframes float-slow {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); }
+  50% { transform: translate3d(0, -12px, 0) rotate(6deg); }
+}
+
+/* Nút lưu việc: biểu tượng nảy nhẹ khi vừa được lưu (aria-pressed chuyển sang true) */
+@media (prefers-reduced-motion: no-preference) {
+  .bookmark-btn[aria-pressed='true'] svg {
+    animation: bookmark-pop var(--dur-modal) var(--ease-spring);
+  }
+}
+@keyframes bookmark-pop {
+  0% { transform: scale(.7); }
+  60% { transform: scale(1.18); }
+  100% { transform: scale(1); }
+}
+
+/*
+ * Giai đoạn 46: chuyển động theo cuộn, mỗi section một nhịp. Chạy bằng scroll timeline của CSS
+ * (không JS, không lắng nghe sự kiện cuộn); trình duyệt không hỗ trợ thì nội dung hiện ngay.
+ */
+@media screen and (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    /* Tiêu đề section: chữ mở dần từ dưới lên như một dòng được kéo lên */
+    .reveal-line {
+      animation: reveal-line linear both;
+      animation-timeline: view();
+      animation-range: entry 10% cover 30%;
+    }
+    /* Ảnh mở dần từ giữa ra (mask reveal) */
+    .reveal-mask {
+      animation: reveal-mask linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 35%;
+    }
+    /* Khối nâng lên; --i lệch nhịp giữa các khối cạnh nhau */
+    .reveal-rise {
+      animation: reveal-rise linear both;
+      animation-timeline: view();
+      animation-range: entry calc(var(--i, 0) * 8%) cover calc(28% + var(--i, 0) * 8%);
+    }
+    /* Mốc quy trình hiện lần lượt theo vị trí cuộn; vạch kẻ trên mốc kéo dài ra */
+    .reveal-step {
+      position: relative;
+      animation: reveal-rise linear both;
+      animation-timeline: view();
+      animation-range: entry calc(var(--i, 0) * 6%) cover calc(26% + var(--i, 0) * 6%);
+    }
+    .reveal-step::before {
+      content: '';
+      position: absolute;
+      inset: -1px 0 auto 0;
+      height: 2px;
+      background: hsl(var(--nest-bright, 183 70% 60%));
+      transform-origin: left;
+      animation: draw-line linear both;
+      animation-timeline: view();
+      animation-range: entry calc(10% + var(--i, 0) * 6%) cover calc(40% + var(--i, 0) * 6%);
+    }
+    /* Ảnh trượt chậm hơn trang khi cuộn (parallax); dùng translate/scale riêng để không đè hover zoom */
+    .parallax-scroll img {
+      animation: parallax-scroll linear both;
+      animation-timeline: view();
+      animation-range: cover 0% cover 100%;
+    }
+    .reveal-line:focus-within,
+    .reveal-rise:focus-within,
+    .reveal-step:focus-within {
+      animation: none;
+    }
+  }
+
+  /* Menu điện thoại: các mục hiện lần lượt sau khi sheet trượt vào */
+  .sheet-stagger > * {
+    animation: rise-soft var(--dur-card) var(--ease-out-expo) both;
+    animation-delay: 300ms;
+  }
+  .sheet-stagger > :nth-child(1) { animation-delay: 90ms; }
+  .sheet-stagger > :nth-child(2) { animation-delay: 120ms; }
+  .sheet-stagger > :nth-child(3) { animation-delay: 150ms; }
+  .sheet-stagger > :nth-child(4) { animation-delay: 180ms; }
+  .sheet-stagger > :nth-child(5) { animation-delay: 210ms; }
+  .sheet-stagger > :nth-child(6) { animation-delay: 240ms; }
+  .sheet-stagger > :nth-child(7) { animation-delay: 270ms; }
+  /* Nhóm thu gọn/mở rộng trong menu: nội dung trượt xuống khi mở */
+  details[open] > .acc-body {
+    animation: rise-soft var(--dur-dropdown) var(--ease-out-expo) both;
+  }
+  /* Thanh tiến độ chạy từ 0 tới giá trị thật khi vào trang (chỉ scale, không đổi bố cục) */
+  .bar-grow {
+    transform-origin: left center;
+    animation: bar-grow 800ms var(--ease-out-expo) 150ms both;
+  }
+}
+
+@keyframes reveal-line {
+  from { opacity: 0; clip-path: inset(0 0 100% 0); translate: 0 .5em; }
+  to { opacity: 1; clip-path: inset(0 0 -12% 0); translate: 0 0; }
+}
+@keyframes reveal-mask {
+  from { clip-path: inset(10% 10% 10% 10% round 20px); }
+  to { clip-path: inset(0 0 0 0 round 0); }
+}
+@keyframes reveal-rise {
+  from { opacity: 0; translate: 0 36px; }
+  to { opacity: 1; translate: 0 0; }
+}
+@keyframes draw-line {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+@keyframes parallax-scroll {
+  from { translate: 0 -6%; scale: 1.12; }
+  to { translate: 0 6%; scale: 1.12; }
+}
+@keyframes bar-grow {
+  from { scale: 0 1; }
+  to { scale: 1 1; }
+}
+
+@layer components {
+  .workspace-title {
+    @apply font-display font-bold text-foreground;
+    font-size: clamp(1.5rem, 1.22rem + 1.15vw, 2rem);
+    line-height: 1.24;
+    letter-spacing: -.025em;
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+  }
+
+  .workspace-lead {
+    @apply mt-1 max-w-reading text-sm leading-6 text-muted-foreground;
+  }
+}

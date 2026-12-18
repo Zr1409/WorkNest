@@ -1,0 +1,32 @@
+node_modules
+dist
+dist-ssr
+*.local
+
+# Editor directories and files
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+
+# Secrets — never commit
+.env
+.env.*
+!.env.example
+src/credentials/
+mcp-server.json
+
+# Build info
+*.tsbuildinfo
+
+# Logs, coverage, OS files
+*.log
+npm-debug.log*
+coverage/
+Thumbs.db

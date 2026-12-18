@@ -1,0 +1,49 @@
+/* The workspace sidebar can collapse, so measure the list instead of the viewport. */
+.report-list {
+  container: reports / inline-size;
+}
+
+.report-surface {
+  @apply overflow-hidden rounded-xl border border-border/70 bg-card shadow-subtle;
+}
+
+.report-table td {
+  overflow-wrap: anywhere;
+}
+
+.report-label {
+  display: none;
+}
+
+@container reports (width < 56rem) {
+  .report-table,
+  .report-table tbody {
+    display: block;
+  }
+
+  .report-table thead {
+    @apply sr-only;
+  }
+
+  .report-table .report-entry {
+    @apply flex flex-wrap items-center justify-between gap-x-2 gap-y-4 p-4;
+  }
+
+  .report-entry td {
+    @apply min-w-0 p-0;
+    flex-basis: 100%;
+  }
+
+  .report-entry .report-job {
+    @apply border-b border-border/70 pb-3;
+  }
+
+  .report-entry .report-date,
+  .report-entry .report-status {
+    flex-basis: auto;
+  }
+
+  .report-label {
+    @apply mb-1 block text-xs font-medium text-muted-foreground;
+  }
+}

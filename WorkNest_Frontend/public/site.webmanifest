@@ -1,0 +1,27 @@
+{
+    "name": "WorkNest",
+    "short_name": "WorkNest",
+    "start_url": "/",
+    "display": "standalone",
+    "background_color": "#ffffff",
+    "theme_color": "#2457C5",
+    "description": "Kết nối tài năng • Kiến tạo giá trị",
+    "icons": [
+        {
+            "src": "/assets/worknest/brand/favicon-64.png",
+            "type": "image/png",
+            "sizes": "64x64"
+        },
+        {
+            "src": "/assets/worknest/brand/icon-192.png",
+            "type": "image/png",
+            "sizes": "192x192"
+        },
+        {
+            "src": "/assets/worknest/brand/icon-512.png",
+            "type": "image/png",
+            "sizes": "512x512"
+        }
+    ],
+    "lang": "vi"
+}

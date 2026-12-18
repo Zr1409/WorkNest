@@ -1,0 +1,27 @@
+User-agent: *
+Allow: /
+
+# Trang cá nhân / cần đăng nhập: không có nội dung công khai
+Disallow: /admin
+Disallow: /messaging
+Disallow: /wallet
+Disallow: /settingsfreelancer
+Disallow: /client/
+Disallow: /freelancer/
+Disallow: /projects
+Disallow: /saved-jobs
+Disallow: /jobs/saved
+Disallow: /applications
+Disallow: /freelancer/dashboard
+Disallow: /client/dashboard
+Disallow: /client/orders
+Disallow: /appointment/
+Disallow: /reports-job/
+Disallow: /reports-freelancer
+Disallow: /PaymentResult
+Disallow: /oauth2-callback
+Disallow: /choose-role
+Disallow: /face-capture
+Disallow: /face-recognize
+
+Sitemap: https://worknest.io.vn/sitemap.xml

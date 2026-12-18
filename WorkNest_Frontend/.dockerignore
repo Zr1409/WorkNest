@@ -1,0 +1,10 @@
+node_modules
+dist
+.env
+.env.*
+!.env.example
+src/credentials/
+mcp-server.json
+graphify-out
+.claude
+*.tsbuildinfo

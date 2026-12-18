@@ -1,0 +1,126 @@
+{
+  "location": {
+    "label": "Địa điểm",
+    "file": "svg/location.svg"
+  },
+  "briefcase": {
+    "label": "Công việc",
+    "file": "svg/briefcase.svg"
+  },
+  "calendar-posted": {
+    "label": "Ngày đăng",
+    "file": "svg/calendar-posted.svg"
+  },
+  "eye": {
+    "label": "Lượt xem",
+    "file": "svg/eye.svg"
+  },
+  "remote": {
+    "label": "Hình thức",
+    "file": "svg/remote.svg"
+  },
+  "level": {
+    "label": "Cấp độ",
+    "file": "svg/level.svg"
+  },
+  "calendar-deadline": {
+    "label": "Hạn ứng tuyển",
+    "file": "svg/calendar-deadline.svg"
+  },
+  "duration": {
+    "label": "Thời lượng",
+    "file": "svg/duration.svg"
+  },
+  "applicants": {
+    "label": "Ứng viên",
+    "file": "svg/applicants.svg"
+  },
+  "budget": {
+    "label": "Ngân sách",
+    "file": "svg/budget.svg"
+  },
+  "wallet": {
+    "label": "Ví tiền",
+    "file": "svg/wallet.svg"
+  },
+  "progress": {
+    "label": "Tiến độ",
+    "file": "svg/progress.svg"
+  },
+  "deadline": {
+    "label": "Hạn chót",
+    "file": "svg/deadline.svg"
+  },
+  "dashboard": {
+    "label": "Bảng làm việc",
+    "file": "svg/dashboard.svg"
+  },
+  "category": {
+    "label": "Danh mục",
+    "file": "svg/category.svg"
+  },
+  "applications": {
+    "label": "Đơn ứng tuyển",
+    "file": "svg/applications.svg"
+  },
+  "saved": {
+    "label": "Việc đã lưu",
+    "file": "svg/saved.svg"
+  },
+  "projects": {
+    "label": "Dự án của tôi",
+    "file": "svg/projects.svg"
+  },
+  "messages": {
+    "label": "Tin nhắn",
+    "file": "svg/messages.svg"
+  },
+  "appointment": {
+    "label": "Lịch hẹn",
+    "file": "svg/appointment.svg"
+  },
+  "notification": {
+    "label": "Thông báo",
+    "file": "svg/notification.svg"
+  },
+  "profile": {
+    "label": "Hồ sơ của tôi",
+    "file": "svg/profile.svg"
+  },
+  "portfolio": {
+    "label": "Dự án đã làm",
+    "file": "svg/portfolio.svg"
+  },
+  "cv": {
+    "label": "CV đã tải lên",
+    "file": "svg/cv.svg"
+  },
+  "review": {
+    "label": "Đánh giá",
+    "file": "svg/review.svg"
+  },
+  "report": {
+    "label": "Báo cáo",
+    "file": "svg/report.svg"
+  },
+  "security": {
+    "label": "Bảo mật",
+    "file": "svg/security.svg"
+  },
+  "settings": {
+    "label": "Cài đặt",
+    "file": "svg/settings.svg"
+  },
+  "company": {
+    "label": "Bên thuê",
+    "file": "svg/company.svg"
+  },
+  "search": {
+    "label": "Tìm kiếm",
+    "file": "svg/search.svg"
+  },
+  "add-image": {
+    "label": "Thêm ảnh",
+    "file": "svg/add-image.svg"
+  }
+}
