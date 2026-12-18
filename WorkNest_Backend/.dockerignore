@@ -1,0 +1,15 @@
+# Không đưa bí mật, build output và metadata IDE vào image
+.env
+.env.*
+!.env.example
+target/
+uploads/
+.idea/
+.settings/
+.classpath
+.project
+.factorypath
+.pydevproject
+.claude/
+graphify-out/
+*.log
