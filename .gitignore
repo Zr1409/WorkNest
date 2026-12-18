@@ -1,0 +1,44 @@
+# WorkNest repository root. Each project folder also has its own .gitignore.
+
+# Local-only material (not part of the source code)
+.backups/
+reports/
+*.zip
+.claude/
+CLAUDE.md
+AGENTS.md
+**/.mcp.json
+
+# Internal project documentation is kept out of this repository
+WorkNest_Backend/docs/
+WorkNest_Frontend/docs/
+WorkNest_Frontend/README.md
+
+# IDE / tooling state
+.idea/
+.vscode/
+.settings/
+.project
+.classpath
+.factorypath
+.pydevproject
+*.iml
+**/.github/modernize/
+
+# Secrets — never commit real values
+.env
+.env.*
+!.env.example
+
+# Build output and dependencies
+node_modules/
+dist/
+target/
+__pycache__/
+*.pyc
+
+# User uploads, logs, OS files
+WorkNest_Backend/uploads/
+*.log
+.DS_Store
+Thumbs.db
