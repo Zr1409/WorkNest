@@ -3146,4 +3146,6 @@ export const en: TranslationType = {
   "carousel.pause": "Pause slideshow",
   "carousel.play": "Play slideshow",
   "nav.readError": "Could not mark as read. Please retry.",
+  "chooseRole.restart": "Your role selection has expired or was already used. Sign in again to continue.",
+  "chooseRole.unconfirmed": "Could not confirm your role. Sign in again with the same account to continue.",
 };

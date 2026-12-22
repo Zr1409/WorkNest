@@ -113,7 +113,7 @@ class OAuthHandoffSecurityTest {
         AccountRepository accounts = mock(AccountRepository.class);
         AccountServiceImpl service = mock(AccountServiceImpl.class, CALLS_REAL_METHODS);
         ReflectionTestUtils.setField(service, "accountRepository", accounts);
-        when(accounts.findByEmail("victim@worknest.vn"))
+        when(accounts.findByEmailForUpdate("victim@worknest.vn"))
                 .thenReturn(Optional.of(account("victim@worknest.vn", RoleUser.CLIENT, false)));
 
         AuthenticationException e = assertThrows(AuthenticationException.class,

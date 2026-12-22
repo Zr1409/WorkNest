@@ -396,6 +396,7 @@ public class AccountServiceImpl extends SimpleUrlAuthenticationSuccessHandler im
                 .build();
     }
 
+    @Transactional
     public AccountDTOResponse handleOAuth2Register(OAuth2User oauthUser) {
 
         String registrationId = ((OAuth2AuthenticationToken) SecurityContextHolder.getContext().getAuthentication())
@@ -504,82 +505,68 @@ public class AccountServiceImpl extends SimpleUrlAuthenticationSuccessHandler im
     }
 
     @Override
+    @Transactional(rollbackFor = JOSEException.class)
     public AuthenticationDtoResponse updateAccountRole(String email, RoleUser role, double lat, double lng) throws JOSEException {
         requireSelfServiceRole(role);
-        AuthenticationDtoResponse authenticationDtoResponse = new AuthenticationDtoResponse();
-        Optional<Account> account = accountRepository.findByEmail(email);
-        if (account.isEmpty()) {
-            throw new AuthenticationException("auth.accountNotFound");
+        Account account = accountRepository.findByEmailForUpdate(email)
+                .orElseThrow(() -> new AuthenticationException("auth.accountNotFound"));
+        if (account.getRole() != null) throw new AuthenticationException("auth.chooseRole.alreadySet");
+        if (StatusAccount.LOCKED.equals(account.getStatus())) throw new AuthenticationException("auth.accountLocked");
+
+        User user = userRepository.findByAccount_Id(account.getId());
+        if (user == null) throw new AuthenticationException("auth.accountNotFound");
+        account.setRole(role);
+        account.setLat(lat);
+        account.setLng(lng);
+        account.setStatus(StatusAccount.ACTIVE);
+
+        Long freelancerId = null;
+        Long clientId = null;
+        if (role == RoleUser.FREELANCER) {
+            Freelancer freelancer = new Freelancer();
+            freelancer.setUser(user);
+            freelancerId = freelancerRepository.save(freelancer).getId();
+        } else {
+            Client client = new Client();
+            client.setUser(user);
+            clientId = clientRepository.save(client).getId();
+
+            VoucherPackage normal = voucherPackageRepository.findTopByTypePackageOrderByIdDesc(TypePackage.NORMAL);
+            SoldPackage initial = new SoldPackage();
+            initial.setStartDate(LocalDateTime.now());
+            initial.setNumberPost(normal.getNumberPost());
+            initial.setNumberPosted(0L);
+            initial.setVoucherPackage(normal);
+            initial.setPrice(normal.getPrice());
+            initial.setClient(client);
+            initial.setStatus(true);
+            soldPackageRepository.save(initial);
         }
-        // Chỉ chọn vai trò một lần: không cho đổi vai trò / mở khóa / tạo thêm hồ sơ cho tài khoản đã có vai trò
-        if (account.get().getRole() != null) {
-            throw new AuthenticationException("auth.chooseRole.alreadySet");
-        }
-        if (StatusAccount.LOCKED.equals(account.get().getStatus())) {
-            throw new AuthenticationException("auth.accountLocked");
-        }
-        User user = userRepository.findByAccount_Id(account.get().getId());
-        account.get().setRole(role);
-        account.get().setLat(lat);
-        account.get().setLng(lng);
-        accountRepository.save(account.get());
 
-        try {
-            switch (role) {
-                case FREELANCER -> {
-                    Freelancer freelancer = new Freelancer();
-                    freelancer.setUser(user);
-                    freelancerRepository.save(freelancer);
-                    authenticationDtoResponse.setFreelancerId(freelancer.getId());
-
-                    account.get().setStatus(StatusAccount.ACTIVE);
-                    accountRepository.save(account.get());
-
-                    emailService.sendEmail(email, EmailType.REGISTER_SUCCESS, "Account is registered");
-                }
-                case CLIENT -> {
-                    Client client = new Client();
-                    client.setUser(user);
-                    clientRepository.save(client);
-                    authenticationDtoResponse.setClientId(client.getId());
-
-                    if (account.get().getIsOAuthAccount() != null && account.get().getIsOAuthAccount()) {
-                        account.get().setStatus(StatusAccount.ACTIVE);
-                    } else {
-                        account.get().setStatus(StatusAccount.ACTIVE);
+        // Không chờ SMTP trong giao dịch tạo hồ sơ hoặc gửi thư khi giao dịch bị hủy.
+        org.springframework.transaction.support.TransactionSynchronizationManager.registerSynchronization(
+                new org.springframework.transaction.support.TransactionSynchronization() {
+                    @Override
+                    public void afterCommit() {
+                        Thread.startVirtualThread(() -> {
+                            if (role == RoleUser.CLIENT) {
+                                emailService.sendEmail(email, EmailType.COMPANY_VERIFICATION_REQUEST, "");
+                            } else {
+                                emailService.sendEmail(email, EmailType.REGISTER_SUCCESS, "Account is registered");
+                            }
+                        });
                     }
-                    accountRepository.save(account.get());
-
-                    VoucherPackage voucherPackage = voucherPackageRepository.findTopByTypePackageOrderByIdDesc(TypePackage.NORMAL);
-
-                    SoldPackage soldPackage = new SoldPackage();
-                    soldPackage.setStartDate(LocalDateTime.now());
-                    soldPackage.setNumberPost(voucherPackage.getNumberPost());
-                    soldPackage.setNumberPosted(Long.valueOf(0));
-                    soldPackage.setVoucherPackage(voucherPackage);
-                    soldPackage.setPrice(voucherPackage.getPrice());
-                    soldPackage.setVoucherPackage(voucherPackage);
-                    soldPackage.setClient(client);
-                    soldPackage.setStatus(true);
-
-                    soldPackageRepository.save(soldPackage);
-
-                    emailService.sendEmail(email, EmailType.COMPANY_VERIFICATION_REQUEST, "");
-                }
-            }
-        } catch (IllegalArgumentException e) {
-            throw new RuntimeException("Invalid role: " + account.get().getRole());
-        }
+                });
 
         return AuthenticationDtoResponse.builder()
-                .accessToken(authenticationServiceImpl.generateAccessToken(account.get()))
-                .refreshToken(authenticationServiceImpl.generateRefreshToken(account.get()))
+                .accessToken(authenticationServiceImpl.generateAccessToken(account))
+                .refreshToken(authenticationServiceImpl.generateRefreshToken(account))
                 .userId(user.getId())
-                .freelancerId(authenticationDtoResponse.getFreelancerId())
-                .clientId(authenticationDtoResponse.getClientId())
-                .role(account.get().getRole())
+                .freelancerId(freelancerId)
+                .clientId(clientId)
+                .role(role)
                 .lat(lat)
-                .email(account.get().getEmail())
+                .email(email)
                 .lng(lng)
                 .build();
     }

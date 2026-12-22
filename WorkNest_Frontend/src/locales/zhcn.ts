@@ -3146,4 +3146,6 @@ export const zhcn: TranslationType = {
   "carousel.pause": "暂停轮播",
   "carousel.play": "播放轮播",
   "nav.readError": "无法标记为已读，请重试。",
+  "chooseRole.restart": "角色选择会话已过期或已使用，请重新登录。",
+  "chooseRole.unconfirmed": "无法确认角色，请使用同一账号重新登录。",
 };

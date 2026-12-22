@@ -3144,4 +3144,6 @@ export interface TranslationType {
   "carousel.pause": string;
   "carousel.play": string;
   "nav.readError": string;
+  "chooseRole.restart": string;
+  "chooseRole.unconfirmed": string;
 }

@@ -3146,4 +3146,6 @@ export const ko: TranslationType = {
   "carousel.pause": "슬라이드 쇼 일시 정지",
   "carousel.play": "슬라이드 쇼 재생",
   "nav.readError": "읽음으로 표시하지 못했습니다. 다시 시도해 주세요.",
+  "chooseRole.restart": "역할 선택 세션이 만료되었거나 이미 사용되었습니다. 다시 로그인해 주세요.",
+  "chooseRole.unconfirmed": "역할을 확인할 수 없습니다. 같은 계정으로 다시 로그인해 주세요.",
 };

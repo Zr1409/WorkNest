@@ -58,6 +58,49 @@ class ConcurrencyIntegrationTest {
 
     private static final int THREADS = 6;
 
+    @org.springframework.test.context.bean.override.mockito.MockitoBean
+    org.springframework.mail.javamail.JavaMailSender mailSender;
+
+    @Autowired com.backend.config.security.OAuth2LoginSuccessHandler oauthHandler;
+    @Autowired org.springframework.web.context.WebApplicationContext webContext;
+    @Autowired org.springframework.security.web.FilterChainProxy securityFilters;
+
+    @Test
+    void verifiedGoogleAccountCanChooseEitherRoleWithoutLocation() throws Exception {
+        org.mockito.Mockito.when(mailSender.createMimeMessage()).thenAnswer(invocation ->
+                new jakarta.mail.internet.MimeMessage((jakarta.mail.Session) null));
+        var mvc = org.springframework.test.web.servlet.setup.MockMvcBuilders.webAppContextSetup(webContext)
+                .addFilters(securityFilters).build();
+        for (var role : List.of("CLIENT", "FREELANCER")) {
+            String email = "oauth+" + UUID.randomUUID() + "@example.invalid";
+            var principal = new org.springframework.security.oauth2.core.user.DefaultOAuth2User(
+                    List.of(new org.springframework.security.core.authority.SimpleGrantedAuthority("ROLE_USER")),
+                    Map.of("email", email, "email_verified", true, "given_name", "Test"), "email");
+            var authentication = new org.springframework.security.oauth2.client.authentication.OAuth2AuthenticationToken(
+                    principal, principal.getAuthorities(), "google");
+            var redirect = new org.springframework.mock.web.MockHttpServletResponse();
+            try {
+                org.springframework.security.core.context.SecurityContextHolder.getContext().setAuthentication(authentication);
+                oauthHandler.onAuthenticationSuccess(new org.springframework.mock.web.MockHttpServletRequest(), redirect, authentication);
+            } finally {
+                org.springframework.security.core.context.SecurityContextHolder.clearContext();
+            }
+            var params = org.springframework.web.util.UriComponentsBuilder.fromUriString(redirect.getRedirectedUrl())
+                    .build().getQueryParams();
+            String ticket = params.getFirst("ticket");
+            assertNotNull(ticket);
+            var result = mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                    .post("/api/v1/account/choose-role").param("ticket", ticket).param("role", role)
+                    .param("lat", "").param("lng", "")).andReturn();
+            assertEquals(200, result.getResponse().getStatus(), role);
+            var data = new tools.jackson.databind.ObjectMapper().readTree(result.getResponse().getContentAsString()).path("data");
+            assertEquals(role, data.path("role").asString());
+            assertTrue(data.path("userId").asLong() > 0);
+            assertTrue(data.path(role.equals("CLIENT") ? "clientId" : "freelancerId").asLong() > 0);
+            assertTrue(data.path("accessToken").isTextual());
+        }
+    }
+
     @Autowired ConfigVnPay configVnPay;
     @Autowired PaymentService paymentService;
     @Autowired SoldPackageService soldPackageService;

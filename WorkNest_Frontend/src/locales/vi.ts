@@ -3146,4 +3146,6 @@ export const vi: TranslationType = {
   "carousel.pause": "Tạm dừng chuyển ảnh",
   "carousel.play": "Tự động chuyển ảnh",
   "nav.readError": "Chưa thể đánh dấu đã đọc. Vui lòng thử lại.",
+  "chooseRole.restart": "Phiên chọn vai trò đã hết hạn hoặc đã được sử dụng. Vui lòng đăng nhập lại để tiếp tục.",
+  "chooseRole.unconfirmed": "Chưa xác nhận được vai trò. Hãy đăng nhập lại bằng cùng tài khoản để kiểm tra và tiếp tục.",
 };

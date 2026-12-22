@@ -3146,4 +3146,6 @@ export const ja: TranslationType = {
   "carousel.pause": "スライドショーを一時停止",
   "carousel.play": "スライドショーを再生",
   "nav.readError": "既読にできませんでした。もう一度お試しください。",
+  "chooseRole.restart": "役割選択の有効期限が切れたか、すでに使用されています。再度ログインしてください。",
+  "chooseRole.unconfirmed": "役割を確認できませんでした。同じアカウントで再度ログインしてください。",
 };
