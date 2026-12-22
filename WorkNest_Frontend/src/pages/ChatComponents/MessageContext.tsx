@@ -1,3 +1,5 @@
+import { callSummary, matchesLastMessage, type CallSummary } from '@/lib/callHistory';
+import { useLanguage } from '@/contexts/LanguageContext';
 import React, { createContext, useContext, useState, useEffect, ReactNode, useCallback } from 'react';
 import { v4 as uuidv4 } from 'uuid';
 import websocketService, { WebSocketCallbacks } from './websocketService';
@@ -12,6 +14,7 @@ export interface Message {
     id: string;
     conversationId: string;
     content: string;
+    call?: CallSummary;
     timestamp: Date;
     isMe: boolean;
     isRead: boolean;
@@ -25,6 +28,7 @@ export interface Conversation {
     name: string;
     avatar?: string;
     lastMessage: string;
+    lastMessageIsMe?: boolean;
     timestamp: Date;
     unread: number;
     isOnline: boolean;
@@ -61,7 +65,19 @@ export const MessageProvider: React.FC<MessageProviderProps> = ({ children, init
     const [reconnecting, setReconnecting] = useState<boolean>(false);
     const { userInfo } = useAuth();
     const userId = userInfo?.userId ? String(userInfo.userId) : '';
-    const messages = activeConversationId ? allMessages[activeConversationId] || [] : [];
+    const { t, language } = useLanguage();
+    const messages = React.useMemo<Message[]>(() => (allMessages[activeConversationId] ?? []).map(msg => {
+        const call = callSummary(msg.content, t, msg.isMe ? undefined : language);
+        if (!call) return msg;
+        return { ...msg, call, content: call.text };
+    }), [allMessages, activeConversationId, t, language]);
+    const previews = React.useMemo(() => conversations.map(conv => {
+        const history = allMessages[conv.id];
+        const last = history?.[history.length - 1];
+        return last && matchesLastMessage(conv.lastMessage, conv.timestamp, last)
+            ? { ...conv, lastMessageIsMe: last.isMe }
+            : conv;
+    }), [conversations, allMessages]);
     
     const createNewConversation = useCallback((name: string, specificId?: string): string => {
         const newId = specificId || uuidv4();
@@ -81,11 +97,6 @@ export const MessageProvider: React.FC<MessageProviderProps> = ({ children, init
 
             return [newConversation, ...prev];
         });
-        setAllMessages(prev => ({
-            ...prev,
-            [newId]: [],
-        }));
-
         return newId;
     }, []);
 
@@ -112,7 +123,6 @@ export const MessageProvider: React.FC<MessageProviderProps> = ({ children, init
                     ? {
                         ...conv,
                         unread: 0,
-                        timestamp: new Date(),
                     }
                     : conv
             )
@@ -137,37 +147,8 @@ export const MessageProvider: React.FC<MessageProviderProps> = ({ children, init
 
         if (existingConversation) {
             debugLog("Found existing conversation, activating:", existingConversation);
+            // The activeConversationId effect loads this thread once.
             setActiveConversationId(contactId);
-
-            // Tải tin nhắn của cuộc trò chuyện này
-            try {
-                const messagesData = await chatApiService.getMessages(userId, contactId);
-
-                // Map API data to our Message interface
-                const mappedMessages: Message[] = messagesData.map(msg => ({
-                    id: msg.id,
-                    conversationId: contactId,
-                    content: msg.content,
-                    timestamp: new Date(msg.timestamp),
-                    isMe: String(msg.senderId) === userId, // API trả senderId dạng số
-                    isRead: msg.isRead,
-                    senderId: msg.senderId,
-                    senderName: msg.senderName,
-                    senderAvatar: msg.senderAvatar
-                }));
-
-                setAllMessages(prev => ({
-                    ...prev,
-                    [contactId]: mappedMessages,
-                }));
-
-                // Mark messages as read automatically
-                if (mappedMessages.some(msg => !msg.isRead && !msg.isMe)) {
-                    markAsRead(contactId);
-                }
-            } catch (error) {
-                console.error('Failed to load messages for existing conversation:', error);
-            }
         } else {
             debugLog("No existing conversation found, creating new one");
             try {
@@ -205,7 +186,7 @@ export const MessageProvider: React.FC<MessageProviderProps> = ({ children, init
                 setActiveConversationId(newId);
             }
         }
-    }, [userId, conversations, createNewConversation, setActiveConversationId, markAsRead]);
+    }, [userId, conversations, createNewConversation, setActiveConversationId]);
 
     useEffect(() => {
         if (!initialContactId && conversations.length > 0) return;
@@ -234,7 +215,7 @@ export const MessageProvider: React.FC<MessageProviderProps> = ({ children, init
 
             // Map API data to our Conversation interface
             const mappedConversations: Conversation[] = conversationsData.map(conv => ({
-                id: conv.userId,
+                id: String(conv.userId),
                 name: conv.name,
                 avatar: conv.avatar,
                 lastMessage: conv.lastMessage,
@@ -254,68 +235,52 @@ export const MessageProvider: React.FC<MessageProviderProps> = ({ children, init
     }, [userId]);
 
     const handleIncomingMessage = useCallback((message: MessageResponse) => {
-        const isActiveConversation = activeConversationId === message.senderId;
+        // Lịch sử cuộc gọi được máy chủ gửi cho cả hai người, kể cả người gọi.
+        const isMe = String(message.senderId) === userId;
+        const contactId = String(isMe ? message.receiverId : message.senderId);
+        const active = activeConversationId === contactId;
         const newMessage: Message = {
-            id: message.id || uuidv4(),
-            conversationId: message.senderId,
+            id: String(message.id || uuidv4()),
+            conversationId: contactId,
             content: message.content,
-            timestamp: new Date(message.timestamp || new Date()),
-            isMe: false,
-            isRead: isActiveConversation,
-            senderId: message.senderId,
+            timestamp: new Date(message.timestamp || Date.now()),
+            isMe,
+            isRead: isMe ? !!message.isRead : active,
+            senderId: String(message.senderId),
             senderName: message.senderName,
             senderAvatar: message.senderAvatar
         };
-
-        // Add to messages for that conversation
         setAllMessages(prev => {
-            const conversationMessages = prev[message.senderId] || [];
-            return {
-                ...prev,
-                [message.senderId]: [...conversationMessages, newMessage]
-            };
+            const current = prev[contactId] ?? [];
+            if (current.some(row => row.id === newMessage.id)) return prev;
+            return { ...prev, [contactId]: [...current, newMessage] };
         });
 
-        // Update conversation list - Đây là phần quan trọng cần sửa
-        setConversations(prev => {
-            const existingConvIndex = prev.findIndex(c => c.id === message.senderId);
-            if (existingConvIndex >= 0) {
-                const updatedConversations = [...prev];
-                updatedConversations[existingConvIndex] = {
-                    ...updatedConversations[existingConvIndex],
-                    lastMessage: message.content,
-                    timestamp: new Date(),
-                    unread: isActiveConversation
-                        ? updatedConversations[existingConvIndex].unread
-                        : updatedConversations[existingConvIndex].unread + 1
-                };
-
-                // Move this conversation to the top
-                const [updatedConv] = updatedConversations.splice(existingConvIndex, 1);
-                return [updatedConv, ...updatedConversations];
-            } else {
-                // Nếu không tìm thấy cuộc trò chuyện, tạo một cuộc trò chuyện mới
-                const newConversation: Conversation = {
-                    id: message.senderId,
-                    name: message.senderName || `User ${message.senderId}`,
-                    avatar: message.senderAvatar,
-                    lastMessage: message.content,
-                    timestamp: new Date(),
-                    unread: 1,
-                    isOnline: true
-                };
-                return [newConversation, ...prev];
-            }
-        });
-
-        // If this is the active conversation, mark as read automatically
-        if (isActiveConversation) {
-            markAsRead(message.senderId);
+        if (isMe && !active) {
+            // A second tab may not have this contact yet. Read its profile from the server.
+            void loadConversations();
         } else {
-            // Trigger notification for new message
-            showNewMessageNotification(message);
+            setConversations(prev => {
+                const existing = prev.find(item => item.id === contactId);
+                if (isMe && !existing) return prev;
+                const updated: Conversation = {
+                    id: contactId,
+                    name: existing?.name ?? message.senderName,
+                    avatar: existing?.avatar ?? (isMe ? undefined : message.senderAvatar),
+                    lastMessage: message.content,
+                    lastMessageIsMe: isMe,
+                    timestamp: newMessage.timestamp,
+                    unread: active ? 0 : (existing?.unread ?? 0) + 1,
+                    isOnline: existing?.isOnline ?? true,
+                    lastSeen: existing?.lastSeen,
+                };
+                return [updated, ...prev.filter(item => item.id !== contactId)];
+            });
         }
-    }, [activeConversationId, markAsRead]);
+        if (isMe) return;
+        if (active) markAsRead(contactId);
+        else showNewMessageNotification({ ...message, senderId: contactId });
+    }, [activeConversationId, loadConversations, markAsRead, userId]);
 
     // Thêm hàm hiển thị thông báo tin nhắn mới
     const showNewMessageNotification = (message: MessageResponse) => {
@@ -329,7 +294,7 @@ export const MessageProvider: React.FC<MessageProviderProps> = ({ children, init
     const handleReadReceipt = useCallback((receipt: ReadMessageRequest) => {
         // Update messages that were sent by the current user to the sender who read them
         setAllMessages(prev => {
-            const conversationId = receipt.senderId; // The other user who sent the receipt
+            const conversationId = String(receipt.receiverId); // The other user read our messages.
             const conversationMessages = prev[conversationId];
 
             if (!conversationMessages) return prev;
@@ -437,13 +402,13 @@ export const MessageProvider: React.FC<MessageProviderProps> = ({ children, init
 
                 // Map API data to our Message interface
                 const mappedMessages: Message[] = messagesData.map(msg => ({
-                    id: msg.id,
+                    id: String(msg.id),
                     conversationId: activeConversationId,
                     content: msg.content,
                     timestamp: new Date(msg.timestamp),
                     isMe: String(msg.senderId) === userId, // API trả senderId dạng số
                     isRead: msg.isRead,
-                    senderId: msg.senderId,
+                    senderId: String(msg.senderId),
                     senderName: msg.senderName,
                     senderAvatar: msg.senderAvatar
                 }));
@@ -495,7 +460,8 @@ export const MessageProvider: React.FC<MessageProviderProps> = ({ children, init
                 updatedConversations[existingConvIndex] = {
                     ...updatedConversations[existingConvIndex],
                     lastMessage: content,
-                    timestamp: new Date(),
+                    lastMessageIsMe: true,
+                    timestamp: newMessage.timestamp,
                 };
 
                 // Move this conversation to the top
@@ -520,7 +486,7 @@ export const MessageProvider: React.FC<MessageProviderProps> = ({ children, init
     }, [activeConversationId, markAsRead]);
 
     const value = {
-        conversations,
+        conversations: previews,
         activeConversationId,
         messages,
         isConnected,

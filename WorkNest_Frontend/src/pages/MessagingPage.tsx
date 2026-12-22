@@ -48,6 +48,7 @@ const MessagingContent = ({ contactId, navigate }) => {
         isMuted,
         isVideoOff,
         isScreenSharing,
+        startCall,
         acceptCall,
         rejectCall,
         endCall,
@@ -305,7 +306,11 @@ const MessagingContent = ({ contactId, navigate }) => {
                             <div className="min-h-0 flex-1 overflow-hidden">
                                 <ChatContent
                                     messages={messages}
-                                    currentUserId={localStorage.getItem('userId') || ''}
+                                    onCallBack={isConnected && !isInCall && String(activeConversation.id) === activeConversationId
+                                        ? (video) => startCall(activeConversationId, activeDisplayName, activeConversation.avatar, {
+                                            enableAudio: true, enableVideo: video,
+                                        })
+                                        : undefined}
                                     searchQuery={messageSearch}
                                     onClearSearch={() => setMessageSearch('')}
                                     bubbleClass={activeBubbleClass}

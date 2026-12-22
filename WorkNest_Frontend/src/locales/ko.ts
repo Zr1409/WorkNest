@@ -3148,4 +3148,11 @@ export const ko: TranslationType = {
   "nav.readError": "읽음으로 표시하지 못했습니다. 다시 시도해 주세요.",
   "chooseRole.restart": "역할 선택 세션이 만료되었거나 이미 사용되었습니다. 다시 로그인해 주세요.",
   "chooseRole.unconfirmed": "역할을 확인할 수 없습니다. 같은 계정으로 다시 로그인해 주세요.",
+  "chat.callVoice": "음성 통화",
+  "chat.callVideo": "영상 통화",
+  "chat.callUnanswered": "응답 없음",
+  "chat.missedVoice": "부재중 음성 통화",
+  "chat.missedVideo": "부재중 영상 통화",
+  "chat.callBack": "다시 걸기",
+  "chat.callDeclined": "거절됨",
 };

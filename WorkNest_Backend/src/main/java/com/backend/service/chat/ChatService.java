@@ -37,6 +37,13 @@ public class ChatService {
      */
     private final Map<Long, Set<String>> onlineSessions = new ConcurrentHashMap<>();
 
+    private final CallHistory calls = new CallHistory(java.time.Clock.systemUTC());
+
+    @org.springframework.scheduling.annotation.Scheduled(fixedDelay = 60000)
+    public void expireCalls() {
+        calls.expire();
+    }
+
     // WebRTC signaling handling
     public WebRTCDto.SignalResponse handleSignal(WebRTCDto.SignalRequest request) {
         User sender = userRepository.findById(request.getSenderId())
@@ -57,10 +64,26 @@ public class ChatService {
                 LocalDateTime.now().toString()
         );
 
-        // Send signal to recipient via WebSocket
+        CallHistory.Result result = calls.signal(request);
         messagingTemplate.convertAndSend("/queue/call/" + receiver.getId(), response);
 
-        // Return response for REST API calls
+        if (result != null) {
+            boolean callerEnded = sender.getId().equals(result.caller());
+            User caller = callerEnded ? sender : receiver;
+            User callee = callerEnded ? receiver : sender;
+            ChatMessage entry = new ChatMessage();
+            entry.setSender(caller);
+            entry.setReceiver(callee);
+            entry.setSentAt(LocalDateTime.now());
+            entry.setContent(result.content());
+            entry.setRead(false);
+            // save của Spring Data hoàn tất trước khi phát lịch sử về cả hai thiết bị.
+            chatMessageRepository.save(entry);
+            ChatDto.MessageResponse message = convertToDto(entry);
+            messagingTemplate.convertAndSend("/queue/messages/" + caller.getId(), message);
+            messagingTemplate.convertAndSend("/queue/messages/" + callee.getId(), message);
+        }
+
         return response;
     }
 
@@ -105,7 +128,7 @@ public class ChatService {
         if (content.length() > MAX_MESSAGE_LENGTH) {
             throw new BadRequestException("chat.messageTooLong");
         }
-        if (request.getReceiverId() == null) {
+        if (request.getReceiverId() == null || content.startsWith(CallHistory.PREFIX)) {
             throw new BadRequestException("error.request.invalid");
         }
         User sender = userRepository.findById(request.getSenderId())

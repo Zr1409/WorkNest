@@ -3148,4 +3148,11 @@ export const ja: TranslationType = {
   "nav.readError": "既読にできませんでした。もう一度お試しください。",
   "chooseRole.restart": "役割選択の有効期限が切れたか、すでに使用されています。再度ログインしてください。",
   "chooseRole.unconfirmed": "役割を確認できませんでした。同じアカウントで再度ログインしてください。",
+  "chat.callVoice": "音声通話",
+  "chat.callVideo": "ビデオ通話",
+  "chat.callUnanswered": "応答なし",
+  "chat.missedVoice": "音声通話の不在着信",
+  "chat.missedVideo": "ビデオ通話の不在着信",
+  "chat.callBack": "折り返す",
+  "chat.callDeclined": "拒否",
 };

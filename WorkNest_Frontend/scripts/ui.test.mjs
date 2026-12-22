@@ -43,3 +43,46 @@ test('ledger combines inclusive local dates with method and status without mutat
   assert.deepEqual(result, [row]);
   assert.equal(input.length, 3);
 });
+
+import { callSummary, matchesLastMessage } from '../src/lib/callHistory.ts';
+
+test('call history formats answered, declined and unanswered signals', () => {
+  const label = key => key;
+  assert.deepEqual(callSummary('[[worknest:call:v1:video:ended:15]]', label),
+    { video: true, title: 'chat.callVideo', status: 'ended', detail: '00:15', text: 'chat.callVideo, 00:15' });
+  assert.equal(callSummary('[[worknest:call:v1:audio:ended:3661]]', label).text, 'chat.callVoice, 01:01:01');
+  assert.equal(callSummary('[[worknest:call:v1:audio:declined:0]]', label).text, 'chat.callVoice, chat.callDeclined');
+  for (const media of ['video', 'audio']) {
+    const title = media === 'video' ? 'chat.callVideo' : 'chat.callVoice';
+    assert.deepEqual(callSummary(`[[worknest:call:v1:${media}:unanswered:0]]`, label), {
+      video: media === 'video', title, status: 'unanswered', detail: 'chat.callUnanswered',
+      text: `${title}, chat.callUnanswered`,
+    });
+  }
+  assert.equal(callSummary('regular chat', label), null);
+  assert.equal(callSummary('[[worknest:call:v1:audio:ended:-5]]', label), null);
+});
+
+test('call previews only reuse the sender of the same call, even after repeated calls', () => {
+  const content = '[[worknest:call:v1:audio:unanswered:0]]';
+  const timestamp = new Date('2026-12-22T20:05:00');
+  const message = { content, timestamp: '2026-12-22T20:05:00' };
+  assert.equal(matchesLastMessage(content, timestamp, message), true);
+  assert.equal(matchesLastMessage(content, timestamp, { content, timestamp }), true);
+  assert.equal(matchesLastMessage(content, new Date(timestamp.getTime() + 1000), message), false);
+  assert.equal(matchesLastMessage(content.replace('audio', 'video'), timestamp, message), false);
+  assert.equal(matchesLastMessage(content, timestamp, undefined), false);
+});
+
+test('incoming calls distinguish missed, declined and answered calls in the conversation', () => {
+  const incoming = (value, locale = 'vi') => callSummary(`[[worknest:call:v1:${value}]]`, key => key, locale);
+  assert.equal(incoming('audio:ended:28').detail, '28 giây');
+  assert.equal(incoming('video:ended:3661').detail, '1 giờ 1 phút 1 giây');
+  assert.equal(incoming('audio:ended:0', 'en').detail, '0 seconds');
+  assert.equal(incoming('audio:unanswered:0').title, 'chat.missedVoice');
+  assert.equal(incoming('video:unanswered:0').title, 'chat.missedVideo');
+  assert.equal(incoming('video:declined:0').detail, 'chat.callDeclined');
+  for (const locale of ['vi', 'en', 'ja', 'ko', 'zhcn']) {
+    assert.match(incoming('video:ended:28', locale).detail, /28/);
+  }
+});

@@ -101,6 +101,37 @@ class ConcurrencyIntegrationTest {
         }
     }
 
+
+    @Test
+    void concurrentHangupPersistsOneCallInBothHistories(
+            @Autowired com.backend.service.chat.ChatService chat) throws Exception {
+        Long a = activeClient().getUser().getId();
+        Long b = freelancerRepository.findAll().get(0).getUser().getId();
+        int before = chat.getConversation(a, b).size();
+        chat.handleSignal(new com.backend.dto.chat.WebRTCDto.SignalRequest(a, b, "offer", "m=audio 9 RTP", null));
+        chat.handleSignal(new com.backend.dto.chat.WebRTCDto.SignalRequest(b, a, "answer", "answer", null));
+        var barrier = new CyclicBarrier(2);
+        try (var threads = Executors.newFixedThreadPool(2)) {
+            var end1 = threads.submit(() -> {
+                barrier.await(5, TimeUnit.SECONDS);
+                return chat.handleSignal(new com.backend.dto.chat.WebRTCDto.SignalRequest(a, b, "end-call", null, null));
+            });
+            var end2 = threads.submit(() -> {
+                barrier.await(5, TimeUnit.SECONDS);
+                return chat.handleSignal(new com.backend.dto.chat.WebRTCDto.SignalRequest(b, a, "end-call", null, null));
+            });
+            end1.get(15, TimeUnit.SECONDS);
+            end2.get(15, TimeUnit.SECONDS);
+        }
+        var left = chat.getConversation(a, b);
+        var right = chat.getConversation(b, a);
+        assertEquals(before + 1, left.size());
+        assertEquals(left.size(), right.size());
+        var call = left.stream().filter(m -> m.getContent().startsWith("[[worknest:call:v1:audio:ended:")).findFirst().orElseThrow();
+        assertEquals(a, call.getSenderId());
+        assertTrue(right.stream().anyMatch(m -> m.getId().equals(call.getId())));
+    }
+
     @Autowired ConfigVnPay configVnPay;
     @Autowired PaymentService paymentService;
     @Autowired SoldPackageService soldPackageService;

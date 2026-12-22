@@ -3146,4 +3146,11 @@ export interface TranslationType {
   "nav.readError": string;
   "chooseRole.restart": string;
   "chooseRole.unconfirmed": string;
+  "chat.callVoice": string;
+  "chat.callVideo": string;
+  "chat.callUnanswered": string;
+  "chat.missedVoice": string;
+  "chat.missedVideo": string;
+  "chat.callBack": string;
+  "chat.callDeclined": string;
 }

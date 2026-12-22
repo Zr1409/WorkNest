@@ -3148,4 +3148,11 @@ export const vi: TranslationType = {
   "nav.readError": "Chưa thể đánh dấu đã đọc. Vui lòng thử lại.",
   "chooseRole.restart": "Phiên chọn vai trò đã hết hạn hoặc đã được sử dụng. Vui lòng đăng nhập lại để tiếp tục.",
   "chooseRole.unconfirmed": "Chưa xác nhận được vai trò. Hãy đăng nhập lại bằng cùng tài khoản để kiểm tra và tiếp tục.",
+  "chat.callVoice": "Cuộc gọi thoại",
+  "chat.callVideo": "Cuộc gọi video",
+  "chat.callUnanswered": "Không trả lời",
+  "chat.missedVoice": "Đã nhỡ cuộc gọi thoại",
+  "chat.missedVideo": "Đã nhỡ cuộc gọi video",
+  "chat.callBack": "Gọi lại",
+  "chat.callDeclined": "Đã từ chối",
 };

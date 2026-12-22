@@ -1,10 +1,12 @@
 // ChatMessage.tsx - Optimized for responsiveness
 import React from 'react';
+import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { format } from 'date-fns';
-import { CheckCheck, Check, FileText, Pin } from 'lucide-react';
+import { CheckCheck, Check, FileText, Pin, PhoneOutgoing, PhoneIncoming, PhoneMissed, Video, VideoOff } from 'lucide-react';
 import { getChatAttachmentName } from './chatPrefs';
 import { useLanguage } from '@/contexts/LanguageContext';
+import type { CallSummary } from '@/lib/callHistory';
 import { tr } from '@/lib/i18n';
 
 const URL_REGEX = /(https?:\/\/[^\s<>"{}|\\^`[\]]+)/gi;
@@ -76,6 +78,8 @@ function renderMessageBody(content: string, isMe: boolean) {
 
 export interface MessageProps {
     content: string;
+    call?: CallSummary;
+    onCallBack?: (video: boolean) => void;
     timestamp: Date;
     isMe: boolean;
     isRead?: boolean;
@@ -87,8 +91,67 @@ export interface MessageProps {
     onTogglePin?: () => void;
 }
 
+function CallCard({ call, time, isMe, onCallBack }: {
+    isMe: boolean;
+    call: CallSummary;
+    time: string;
+    onCallBack?: MessageProps['onCallBack'];
+}) {
+    const { t } = useLanguage();
+    const answered = call.status === 'ended';
+    const missed = call.status === 'unanswered';
+    const VoiceIcon = isMe ? PhoneOutgoing : PhoneIncoming;
+    const Icon = call.video ? (answered ? Video : VideoOff) : (answered ? VoiceIcon : PhoneMissed);
+    const subtitle = isMe || answered ? call.detail : [call.detail, time].filter(Boolean).join(', ');
+
+    return (
+        <>
+            <div className="flex items-center gap-2.5">
+                <span
+                    aria-hidden
+                    className={`grid h-10 w-10 shrink-0 place-items-center rounded-full ${
+                        missed ? 'bg-red-500 text-white' : 'bg-foreground/[0.07] dark:bg-foreground/10'
+                    }`}
+                >
+                    {missed && call.video ? (
+                        <Video size={24} fill="currentColor" strokeWidth={2.5}>
+                            <path d="m6.5 9.5 5 5m0-5-5 5" className="stroke-red-500" strokeWidth={1.8} />
+                        </Video>
+                    ) : (
+                        <Icon size={21} strokeWidth={2.3} fill={missed ? 'currentColor' : 'none'} />
+                    )}
+                </span>
+                <div className="min-w-0">
+                    <div className="text-[15px] font-semibold leading-5">{call.title}</div>
+                    {isMe && missed ? (
+                        <span className="mt-1 block w-fit rounded-md bg-destructive-50 px-2 py-0.5 text-xs font-semibold leading-5 text-destructive-600">
+                            {subtitle}
+                        </span>
+                    ) : (
+                        <div className="mt-0.5 text-[13px] leading-[18px] tabular-nums text-muted-foreground">{subtitle}</div>
+                    )}
+                </div>
+            </div>
+            {!isMe && (
+                <Button
+                    type="button"
+                    variant="ghost"
+                    className="mt-2.5 w-full rounded-lg bg-foreground/[0.07] hover:bg-foreground/[0.12] hover:text-foreground dark:bg-foreground/10 dark:hover:bg-foreground/15"
+                    disabled={!onCallBack}
+                    aria-label={`${t('chat.callBack')}, ${call.title}`}
+                    onClick={() => onCallBack?.(call.video)}
+                >
+                    {t('chat.callBack')}
+                </Button>
+            )}
+        </>
+    );
+}
+
 const ChatMessage: React.FC<MessageProps> = ({
     content,
+    call,
+    onCallBack,
     timestamp,
     isMe,
     isRead = false,
@@ -101,6 +164,7 @@ const ChatMessage: React.FC<MessageProps> = ({
 }) => {
     const { t } = useLanguage();
     const timeString = format(timestamp, 'HH:mm');
+    const highlight = isHighlighted ? 'ring-2 ring-amber-400 ring-offset-2 ring-offset-card' : '';
 
     return (
         <div
@@ -134,30 +198,32 @@ const ChatMessage: React.FC<MessageProps> = ({
             )}
 
             <div
-                className={`max-w-[76%] break-words whitespace-pre-wrap px-3.5 py-2 text-[14.5px] leading-relaxed sm:max-w-[66%] lg:max-w-[60%] ${
-                    isMe
-                        ? `rounded-[20px] rounded-br-md ${bubbleClass}`
-                        : 'rounded-[20px] rounded-bl-md bg-muted text-foreground'
-                } ${isHighlighted ? 'ring-2 ring-amber-400 ring-offset-2 ring-offset-card' : ''}`}
+                className={`${call
+                    ? 'w-[224px] min-w-0 max-w-[76%] break-words rounded-[18px] bg-foreground/[0.06] p-3 text-foreground dark:bg-muted'
+                    : `max-w-[76%] break-words whitespace-pre-wrap rounded-[20px] px-3.5 py-2 text-[14.5px] leading-relaxed sm:max-w-[66%] lg:max-w-[60%] ${
+                        isMe ? `rounded-br-md ${bubbleClass}` : 'rounded-bl-md bg-muted text-foreground'
+                    }`
+                } ${highlight}`}
+                title={call ? timeString : undefined}
             >
-                {renderMessageBody(content, isMe)}
-                <div
-                    className={`mt-1 flex items-center justify-end gap-1 text-[11px] tabular-nums ${
-                        isMe ? 'text-white/75' : 'text-muted-foreground'
-                    }`}
-                >
-                    {isPinned && <Pin className="h-2.5 w-2.5" aria-hidden="true" />}
-                    <span>{timeString}</span>
-                    {isMe && (
-                        <span className="ml-0.5">
-                            {isRead ? (
-                                <CheckCheck className="h-3.5 w-3.5 text-white/85" />
-                            ) : (
-                                <Check className="h-3.5 w-3.5 text-white/70" />
-                            )}
-                        </span>
-                    )}
-                </div>
+                {call ? (
+                    <CallCard call={call} time={timeString} isMe={isMe} onCallBack={onCallBack} />
+                ) : renderMessageBody(content, isMe)}
+                {(!call || isMe) && (
+                    <div
+                        className={`mt-1 flex items-center justify-end gap-1 text-[11px] tabular-nums ${
+                            isMe && !call ? 'text-white/75' : 'text-muted-foreground'
+                        }`}
+                    >
+                        {isPinned && <Pin className="h-2.5 w-2.5" aria-hidden="true" />}
+                        <span>{timeString}</span>
+                        {isMe && (
+                            <span className={`ml-0.5 ${call ? 'text-primary-text' : isRead ? 'text-white/85' : 'text-white/70'}`}>
+                                {isRead ? <CheckCheck className="h-3.5 w-3.5" /> : <Check className="h-3.5 w-3.5" />}
+                            </span>
+                        )}
+                    </div>
+                )}
             </div>
 
             {!isMe && onTogglePin && (

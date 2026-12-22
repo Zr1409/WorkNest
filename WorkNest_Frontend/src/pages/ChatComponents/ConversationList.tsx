@@ -5,6 +5,7 @@ import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Search, SquarePen, X } from 'lucide-react';
 import { format } from 'date-fns';
+import MessagePreview from './MessagePreview';
 import { Conversation } from './MessageContext';
 import { Button } from '@/components/ui/button';
 import { useNavigate } from 'react-router-dom';
@@ -297,7 +298,13 @@ const ConversationList: React.FC<ConversationListProps> = ({
                                                     hasUnread ? 'font-semibold text-foreground' : 'text-muted-foreground'
                                                 }`}
                                             >
-                                                {conversation.lastMessage || t('chat.noMessages')}
+                                                <MessagePreview
+                                                    content={conversation.lastMessage || t('chat.noMessages')}
+                                                    timestamp={conversation.timestamp}
+                                                    contactId={conversation.id}
+                                                    isMe={conversation.lastMessageIsMe}
+                                                    active={isSelected}
+                                                />
                                             </p>
                                             {hasUnread && (
                                                 <span

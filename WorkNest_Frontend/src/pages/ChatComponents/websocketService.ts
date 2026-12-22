@@ -195,7 +195,11 @@ class WebSocketService {
         this.stompClient.subscribe(`/queue/call/${userId}`, (message) => {
             try {
                 const signalResponse = JSON.parse(message.body);
-                callback(signalResponse);
+                callback({
+                    ...signalResponse,
+                    senderId: String(signalResponse.senderId),
+                    receiverId: String(signalResponse.receiverId)
+                });
             } catch (error) {
                 console.error('Error processing call signal:', error);
             }

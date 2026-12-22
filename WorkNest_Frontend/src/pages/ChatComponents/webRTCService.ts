@@ -114,7 +114,7 @@ class WebRTCService {
         switch (response.type) {
             case 'offer':
                 // Incoming call
-                this.peerId = response.senderId;
+                this.peerId = String(response.senderId);
 
                 // Lưu SDP offer
                 if (response.sdp) {
@@ -173,7 +173,7 @@ class WebRTCService {
                 break;
 
             case 'end-call':
-                // Call ended
+                if (this.peerId !== String(response.senderId)) return;
                 debugLog('Received end-call signal');
                 this.callbacks.onCallEnded(response);
                 this.resetCallState(false);
@@ -399,6 +399,7 @@ class WebRTCService {
 
         // Handle connection state changes
         pc.onconnectionstatechange = () => {
+            if (pc !== this.peerConnection) return;
             debugLog('Connection state changed:', pc.connectionState);
             if (this.callbacks) {
                 this.callbacks.onConnectionStateChange(pc.connectionState);
@@ -407,7 +408,7 @@ class WebRTCService {
             // Tự động dọn dẹp khi kết nối bị closed hoặc failed
             if (pc.connectionState === 'failed' || pc.connectionState === 'closed') {
                 debugLog('Connection failed or closed, resetting call state');
-                this.resetCallState(false);
+                this.endCall();
             } else if (pc.connectionState === 'connected') {
                 // Khi trạng thái chuyển thành connected, kiểm tra media
                 this.checkMediaConnectionState();
@@ -479,10 +480,8 @@ class WebRTCService {
     async startCall(receiverId: string, options: CallOptions = { enableVideo: true, enableAudio: true }): Promise<void> {
         try {
             debugLog('Starting call to', receiverId, 'with options', options);
-            this.peerId = receiverId;
-
-            // Reset state từ cuộc gọi trước nếu có
-            this.resetCallState(false); // Không cần giữ pendingOffer khi bắt đầu gọi
+            this.resetCallState(false);
+            this.peerId = String(receiverId);
 
             // Get local media stream
             debugLog('Requesting media with video:', options.enableVideo, 'audio:', options.enableAudio);
@@ -509,6 +508,11 @@ class WebRTCService {
                 });
             }
 
+            if (this.peerId !== String(receiverId)) {
+                this.localStream.getTracks().forEach(track => track.stop());
+                this.localStream = null;
+                return;
+            }
             debugLog('Local stream obtained with tracks:',
                 this.localStream.getTracks().map(t => `${t.kind}:${t.enabled}`).join(', '));
 
@@ -573,7 +577,7 @@ class WebRTCService {
     async acceptCall(callerId: string, _offer: RTCSessionDescriptionInit, options: CallOptions = { enableVideo: true, enableAudio: true }): Promise < void> {
             try {
                 debugLog('Accepting call from', callerId, 'with options', options);
-            this.peerId = callerId;
+            this.peerId = String(callerId);
 
                 // Reset state từ cuộc gọi trước nếu có
                 // KHÔNG resetCallState ở đây vì nó sẽ xóa pendingOffer
@@ -617,6 +621,11 @@ class WebRTCService {
                     });
                 }
 
+                if (this.peerId !== String(callerId) || !this.pendingOffer) {
+                    this.localStream.getTracks().forEach(track => track.stop());
+                    this.localStream = null;
+                    return;
+                }
                 debugLog('Local stream obtained for accepting call with tracks:',
                     this.localStream.getTracks().map(t => `${t.kind}:${t.enabled}`).join(', '));
 
@@ -703,19 +712,16 @@ rejectCall(callerId: string): void {
     this.resetCallState(false); // Không cần giữ pendingOffer khi từ chối cuộc gọi
 }
 
-// End the current call
-endCall(): void {
-    debugLog('Ending current call');
-        // Send end-call signal if in a call
-        if(this.peerConnection && this.peerConnection.connectionState !== 'closed' && this.peerId) {
-    this.sendSignal({
-        senderId: this.userId!,
-        receiverId: this.peerId,
-        type: 'end-call'
-    });
-}
-
-this.resetCallState(false); // Không cần giữ pendingOffer khi kết thúc cuộc gọi
+    // A ringing callee has an offer but no peer connection yet.
+    endCall(): void {
+        if (this.userId && this.peerId && (this.peerConnection || this.pendingOffer)) {
+            this.sendSignal({
+                senderId: this.userId,
+                receiverId: this.peerId,
+                type: 'end-call'
+            });
+        }
+        this.resetCallState(false);
     }
 
     // Reset call state

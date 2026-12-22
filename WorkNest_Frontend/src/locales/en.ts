@@ -3148,4 +3148,11 @@ export const en: TranslationType = {
   "nav.readError": "Could not mark as read. Please retry.",
   "chooseRole.restart": "Your role selection has expired or was already used. Sign in again to continue.",
   "chooseRole.unconfirmed": "Could not confirm your role. Sign in again with the same account to continue.",
+  "chat.callVoice": "Voice call",
+  "chat.callVideo": "Video call",
+  "chat.callUnanswered": "No answer",
+  "chat.missedVoice": "Missed voice call",
+  "chat.missedVideo": "Missed video call",
+  "chat.callBack": "Call back",
+  "chat.callDeclined": "Declined",
 };

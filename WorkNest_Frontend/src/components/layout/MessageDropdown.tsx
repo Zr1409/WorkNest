@@ -10,6 +10,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
+import MessagePreview from '@/pages/ChatComponents/MessagePreview';
 import { useMessages } from '@/pages/ChatComponents/MessageContext';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { cn } from '@/lib/utils';
@@ -151,7 +152,12 @@ const MessageDropdown = () => {
                         </span>
                       </div>
                       <p className="mt-0.5 block w-full min-w-0 truncate text-xs text-muted-foreground">
-                        {conv.lastMessage}
+                        <MessagePreview
+                          content={conv.lastMessage}
+                          timestamp={conv.timestamp}
+                          contactId={conv.id}
+                          isMe={conv.lastMessageIsMe}
+                        />
                       </p>
                     </div>
 

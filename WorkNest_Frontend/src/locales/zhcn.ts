@@ -3148,4 +3148,11 @@ export const zhcn: TranslationType = {
   "nav.readError": "无法标记为已读，请重试。",
   "chooseRole.restart": "角色选择会话已过期或已使用，请重新登录。",
   "chooseRole.unconfirmed": "无法确认角色，请使用同一账号重新登录。",
+  "chat.callVoice": "语音通话",
+  "chat.callVideo": "视频通话",
+  "chat.callUnanswered": "未接听",
+  "chat.missedVoice": "未接语音通话",
+  "chat.missedVideo": "未接视频通话",
+  "chat.callBack": "回拨",
+  "chat.callDeclined": "已拒绝",
 };

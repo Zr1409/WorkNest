@@ -7,7 +7,7 @@ import { useLanguage } from '@/contexts/LanguageContext';
 
 interface ChatContentProps {
     messages: Message[];
-    currentUserId?: string;
+    onCallBack?: (video: boolean) => void;
     searchQuery?: string;
     onClearSearch?: () => void;
     bubbleClass?: string;
@@ -17,6 +17,7 @@ interface ChatContentProps {
 
 const ChatContent: React.FC<ChatContentProps> = ({
     messages,
+    onCallBack,
     searchQuery = '',
     onClearSearch,
     bubbleClass,
@@ -139,6 +140,8 @@ const ChatContent: React.FC<ChatContentProps> = ({
                                 <ChatMessage
                                     key={message.id}
                                     content={message.content}
+                                    call={message.call}
+                                    onCallBack={onCallBack}
                                     timestamp={message.timestamp}
                                     isMe={message.isMe}
                                     isRead={message.isRead}

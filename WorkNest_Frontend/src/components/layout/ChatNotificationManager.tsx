@@ -1,3 +1,5 @@
+import { useLanguage } from '@/contexts/LanguageContext';
+import { callSummary } from '@/lib/callHistory';
 import React, { useEffect, useState } from 'react';
 import { MessageResponse } from '@/pages/ChatComponents/websocketService';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -19,6 +21,7 @@ interface Notification {
 const ChatNotificationManager: React.FC = () => {
     const [notifications, setNotifications] = useState<Notification[]>([]);
     const navigate = useNavigate();
+    const { t, language } = useLanguage();
 
     useEffect(() => {
         // Lắng nghe sự kiện tùy chỉnh cho tin nhắn mới
@@ -100,7 +103,7 @@ const ChatNotificationManager: React.FC = () => {
                                 <div className="flex-1 min-w-0 space-y-0.5">
                                     <AlertTitle className="text-sm font-semibold">{notification.senderName}</AlertTitle>
                                     <AlertDescription className="text-xs text-muted-foreground line-clamp-2">
-                                        {notification.content}
+                                        {callSummary(notification.content, t, language)?.text ?? notification.content}
                                     </AlertDescription>
                                 </div>
 

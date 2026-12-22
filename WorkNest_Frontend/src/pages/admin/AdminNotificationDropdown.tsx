@@ -1,3 +1,5 @@
+import { matchesLastMessage } from '@/lib/callHistory';
+import MessagePreview from '@/pages/ChatComponents/MessagePreview';
 import React, { useState, useEffect } from 'react';
 import { Loader2 } from 'lucide-react';
 import { useLanguage } from '@/contexts/LanguageContext';
@@ -24,6 +26,7 @@ interface NotificationItem {
     content: string;
     timestamp: Date;
     read: boolean;
+    isMe?: boolean;
 }
 
 const AdminNotificationDropdown: React.FC = () => {
@@ -50,7 +53,7 @@ const AdminNotificationDropdown: React.FC = () => {
         if (!websocketService.isConnected()) {
             const callbacks: WebSocketCallbacks = {
                 onMessageReceived: (message: MessageResponse) => {
-                    handleNewMessage(message);
+                    handleNewMessage(message, currentUserId);
                 },
                 onReadReceiptReceived: () => {
                 },
@@ -66,7 +69,7 @@ const AdminNotificationDropdown: React.FC = () => {
         } else {
             websocketService.updateCallbacks({
                 onMessageReceived: (message: MessageResponse) => {
-                    handleNewMessage(message);
+                    handleNewMessage(message, currentUserId);
                 },
                 onReadReceiptReceived: () => { },
                 onStatusReceived: () => { },
@@ -78,7 +81,7 @@ const AdminNotificationDropdown: React.FC = () => {
         const handleNewMessageEvent = (event: Event) => {
             const customEvent = event as CustomEvent;
             if (customEvent.detail) {
-                handleNewMessage(customEvent.detail);
+                handleNewMessage(customEvent.detail, currentUserId);
             }
         };
 
@@ -120,6 +123,11 @@ const AdminNotificationDropdown: React.FC = () => {
                     if (conversation.unreadCount > 0) {
                         const messages = await chatApiService.getMessages(currentUserId, conversation.userId.toString());
 
+                        const last = messages[messages.length - 1];
+                        const preview = recentMessages.find(item => item.senderId === String(conversation.userId));
+                        if (preview && last && matchesLastMessage(preview.content, preview.timestamp, last)) {
+                            preview.isMe = String(last.senderId) === String(currentUserId);
+                        }
                         const unreadMessages = messages
                             .filter(msg => !msg.isRead && msg.senderId === conversation.userId.toString())
                             .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
@@ -137,6 +145,7 @@ const AdminNotificationDropdown: React.FC = () => {
                                     senderAvatar: conversation.avatar,
                                     content: latestMessage.content,
                                     timestamp: new Date(latestMessage.timestamp),
+                                    isMe: false,
                                     read: false
                                 });
                             }
@@ -158,7 +167,8 @@ const AdminNotificationDropdown: React.FC = () => {
         }
     };
 
-    const handleNewMessage = (message: MessageResponse) => {
+    const handleNewMessage = (message: MessageResponse, currentId: string) => {
+        if (String(message.senderId) === String(currentId)) return;
         const newNotification: NotificationItem = {
             id: message.id || `msg-${message.senderId}-${new Date().getTime()}`,
             senderId: message.senderId,
@@ -166,6 +176,7 @@ const AdminNotificationDropdown: React.FC = () => {
             senderAvatar: message.senderAvatar,
             content: message.content,
             timestamp: new Date(message.timestamp || new Date()),
+            isMe: false,
             read: false
         };
 
@@ -256,7 +267,14 @@ const AdminNotificationDropdown: React.FC = () => {
                                             {format(notification.timestamp, 'HH:mm')}
                                         </span>
                                     </div>
-                                    <p className="text-sm text-muted-foreground truncate">{notification.content}</p>
+                                    <p className="text-sm text-muted-foreground truncate">
+                                        <MessagePreview
+                                            content={notification.content}
+                                            timestamp={notification.timestamp}
+                                            contactId={notification.senderId}
+                                            isMe={notification.isMe}
+                                        />
+                                    </p>
                                 </div>
                                 {!notification.read && (
                                     <div className="w-2 h-2 rounded-full bg-primary ml-2 flex-shrink-0"></div>
