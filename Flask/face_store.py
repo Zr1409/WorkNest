@@ -213,7 +213,7 @@ class FaceStore:
             raise
         try:
             result = cloudinary.uploader.upload(
-                payload, filename="sface.json", **_RAW, public_id=name, overwrite=False,
+                payload, filename="sface.json", **_RAW, public_id=name, asset_folder="worknest_face_templates/sface-v1", overwrite=False,
                 unique_filename=False, timeout=15
             )
         except Exception:
