@@ -39,7 +39,7 @@ const Login = () => {
     lng: null,
   });
 
-  const { login } = useAuth();
+  const { beginFaceLogin } = useAuth();
   const navigate = useNavigate();
   const routerLocation = useLocation();
 
@@ -108,20 +108,7 @@ const Login = () => {
           description: t("login.mfaPrompt"),
         });
       } else {
-        // Login successful without 2FA
-        await login({
-          accessToken: data?.accessToken,
-          refreshToken: data?.refreshToken,
-          userId: data?.userId,
-          role: data?.role,
-          freelancerId: data?.freelancerId,
-          clientId: data?.clientId,
-          email: data?.email,
-          lat: data?.lat,
-          lng: data?.lng,
-        });
-
-        navigate("/face-recognize");
+        beginFaceLogin(data);
       }
     } catch (err: unknown) {
       const errorMessage = getApiErrorMessage(err) || t("login.failed");
@@ -158,25 +145,11 @@ const Login = () => {
         lng: location.lng || 0,
       });
 
-      const data = response.data;
-
-      await login({
-        accessToken: data?.accessToken,
-        refreshToken: data?.refreshToken,
-        userId: data?.userId,
-        role: data?.role,
-        freelancerId: data?.freelancerId,
-        clientId: data?.clientId,
-        email: data?.email,
-        lat: data?.lat,
-        lng: data?.lng,
-      });
+      beginFaceLogin(response.data);
 
       setMfaCode("");
       setTempToken("");
       setShowMfaForm(false);
-
-      navigate("/face-recognize");
     } catch (err: unknown) {
       const apiErrorMessage = getApiErrorMessage(err);
       const errorMessage = apiErrorMessage || t("login.wrongCode");

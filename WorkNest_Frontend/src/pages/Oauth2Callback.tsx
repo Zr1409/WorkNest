@@ -17,7 +17,7 @@ export const OAuth2Callback = () => {
   const { t } = useLanguage();
   const [error, setError] = useState("");
   const navigate = useNavigate();
-  const { login } = useAuth();
+  const { beginFaceLogin } = useAuth();
   const started = useRef(false); // mã chỉ dùng được một lần: tránh StrictMode gọi hai lần
 
   useEffect(() => {
@@ -40,8 +40,7 @@ export const OAuth2Callback = () => {
           navigate("/login", { replace: true, state: { oauthMfa: { email: data.email, tempToken: data.tempToken } } });
           return;
         }
-        await login(data);
-        navigate("/face-recognize", { replace: true });
+        beginFaceLogin(data);
       } catch (err: unknown) {
         const reason = getApiErrorMessage(err) || t("common.unknownError");
         setError(t("oauth.failed").replace("{reason}", reason));
@@ -49,7 +48,7 @@ export const OAuth2Callback = () => {
       }
     };
     run();
-  }, [login, navigate, t]);
+  }, [beginFaceLogin, navigate, t]);
 
   if (error) {
     return (

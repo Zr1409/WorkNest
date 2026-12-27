@@ -48,8 +48,7 @@ export function clearSession(): void {
  * Không chờ, không báo lỗi: mất mạng hay token đã hết hạn thì phiên cục bộ vẫn được xóa như cũ.
  * Dùng axios trần để không kích hoạt refresh/thông báo của interceptor chung.
  */
-export function revokeSession(): void {
-  const token = read(ACCESS_KEY);
+export function revokeSession(token = read(ACCESS_KEY)): void {
   if (!token) return;
   axios
     .post(`${config.current.API_URL}/v1/auth/logout`, null, {

@@ -1,6 +1,6 @@
 import AuthShell from "@/components/auth/AuthShell";
 import { useState, useEffect } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -48,8 +48,7 @@ const Register = () => {
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const navigate = useNavigate();
-  const { login } = useAuth();
+  const { beginFaceLogin } = useAuth();
 
   const googleAuthUrl = `${config.current.OAUTH_BASE_URL}/google`;
   const githubAuthUrl = `${config.current.OAUTH_BASE_URL}/github`;
@@ -205,20 +204,7 @@ const Register = () => {
         status,
       });
 
-      const data = response.data;
-      login({
-        accessToken: data?.accessToken,
-        refreshToken: data?.refreshToken,
-        userId: data?.userId,
-        role: data?.role,
-        freelancerId: data?.freelancerId,
-        clientId: data?.clientId,
-        email: data?.email,
-        lat: data?.lat,
-        lng: data?.lng,
-      });
-
-      navigate("/face-capture");
+      beginFaceLogin(response.data, true);
     } catch (err: unknown) {
       const errorMessage = getApiErrorMessage(err) || t("register.failed");
       notification.error({

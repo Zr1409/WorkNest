@@ -1126,8 +1126,6 @@ export interface TranslationType {
   "face.lookStraight": string;
   "face.serverSlow": string;
   "face.serverDown": string;
-  "face.skippedTitle": string;
-  "face.skippedDesc": string;
   "face.badge": string;
   "face.verifying": string;
   "face.instruction": string;

@@ -2,6 +2,7 @@ import * as React from 'react';
 import { Link } from 'react-router-dom';
 import { cn } from '@/lib/utils';
 import { useLanguage } from '@/contexts/LanguageContext';
+import { useAuth } from '@/contexts/AuthContext';
 
 /** Tên thương hiệu hiển thị. Đổi ở đây để đổi toàn bộ wordmark. */
 export const BRAND_NAME = 'WorkNest';
@@ -102,13 +103,22 @@ export function Logo({
   size = 'md',
   inverted = false,
   className,
+  onClick,
   ...props
 }: LogoProps) {
   const { t } = useLanguage();
+  const { faceStep, logout } = useAuth();
+  const exitFace = Boolean(faceStep && to === '/');
   const markSize = MARK_SIZE[size];
   return (
     <Link
       to={to}
+      replace={exitFace}
+      onClick={(event) => {
+        onClick?.(event);
+        if (exitFace && !event.defaultPrevented && event.button === 0
+            && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) logout();
+      }}
       aria-label={BRAND_NAME}
       className={cn(
         'wn-logo group inline-flex items-center gap-2.5 font-display font-extrabold tracking-[-0.03em] transition-opacity hover:opacity-90',

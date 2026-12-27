@@ -16,8 +16,7 @@ interface Config {
 const DEV_ORIGIN: string = import.meta.env.VITE_API_ORIGIN || 'http://localhost:8080';
 const PROD_ORIGIN: string =
     import.meta.env.VITE_API_ORIGIN || 'https://demo-production-2ca9.up.railway.app';
-const PROD_FACE_ORIGIN: string =
-    import.meta.env.VITE_FACE_API_ORIGIN || 'https://flask-backend-production-9774.up.railway.app';
+const FACE_ORIGIN = import.meta.env.VITE_FACE_API_ORIGIN?.replace(/\/+$/, '');
 
 const config: Config = {
     development: {
@@ -25,7 +24,7 @@ const config: Config = {
         WEBSOCKET_URL: DEV_ORIGIN,
         TIMEOUT: 30000,
         OAUTH_BASE_URL: `${DEV_ORIGIN}/oauth2/authorization`,
-        PY_URL: 'http://localhost:5000'
+        PY_URL: FACE_ORIGIN || 'http://localhost:5000'
     },
     production: {
         // Đặt khi build: VITE_API_ORIGIN=https://api.example.com VITE_FACE_API_ORIGIN=https://face.example.com npm run build
@@ -34,7 +33,7 @@ const config: Config = {
         WEBSOCKET_URL: PROD_ORIGIN,
         TIMEOUT: 30000,
         OAUTH_BASE_URL: `${PROD_ORIGIN}/oauth2/authorization`,
-        PY_URL: PROD_FACE_ORIGIN,
+        PY_URL: FACE_ORIGIN || 'https://flask-backend-production-9774.up.railway.app',
     },
     get current() {
         const env = process.env.NODE_ENV || 'development';

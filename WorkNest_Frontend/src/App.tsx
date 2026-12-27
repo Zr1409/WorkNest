@@ -1,4 +1,4 @@
-import { BrowserRouter as Router, Routes, Route, useLocation } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { MotionConfig } from 'framer-motion';
 import { Toaster } from 'sonner';
 import { ThemeProvider, useTheme } from '@/components/theme-provider';
@@ -10,7 +10,6 @@ import AdminLayout from './components/layout/AdminLayout';
 import ChatLayout from './components/layout/ChatLayout';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { RouteGate, SessionProblem } from './routes/RouteGate';
-import type { SessionAuth } from './routes/RouteGate';
 import { rolesFor } from './routes/access';
 import ChatNotificationManager from './components/layout/ChatNotificationManager';
 import { AppErrorBoundary } from './components/common/AppErrorBoundary';
@@ -43,7 +42,7 @@ const ThemedToaster = () => {
 
 const AppRoutes = () => {
   const location = useLocation();
-  const { session } = useAuth() as unknown as SessionAuth;
+  const { session, faceStep } = useAuth();
   const adminRole = session.status === 'verified' && session.role === 'ADMIN';
 
   const usesChatLayout = chatLayoutPaths.some(
@@ -52,6 +51,10 @@ const AppRoutes = () => {
 
   // Chưa biết vai trò thì chưa dựng bộ route nào, vì Admin và trang chính dùng chung đường dẫn
   if (session.status === 'checking') return pageFallback;
+  if (faceStep && location.pathname !== faceStep.path) return <Navigate to={faceStep.path} replace />;
+  if (!faceStep && /^\/face-(recognize|capture)\/?$/i.test(location.pathname)) {
+    return <Navigate to={session.status === 'verified' ? '/' : '/login'} replace />;
+  }
   if (session.status === 'error' && rolesFor(location.pathname)) return <SessionProblem />;
 
   if (adminRole && !usesChatLayout) {

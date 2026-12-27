@@ -3,6 +3,37 @@ import assert from 'node:assert/strict';
 import { filterLedger, NO_FILTER, isValidTopUp, MAX_TOPUP } from '../src/lib/walletLedger.ts';
 import { notificationTarget } from '../src/lib/notificationTarget.ts';
 import { rememberReturnTo, takeReturnTo } from '../src/lib/returnTo.ts';
+import { checkFaceRegistered } from '../src/lib/faceService.ts';
+
+test('face lookup distinguishes enrollment from verification only on confirmed success', async t => {
+  const origin = 'http://localhost:5000';
+  const email = 'demo+face@example.invalid';
+  const signal = new AbortController().signal;
+  const fetch = t.mock.method(globalThis, 'fetch');
+  for (const registered of [true, false]) {
+    fetch.mock.mockImplementation(async (url, options) => {
+      assert.equal(new URL(url).searchParams.get('userId'), email);
+      assert.equal(options.signal, signal);
+      return Response.json({ success: true, registered });
+    });
+    assert.equal(await checkFaceRegistered(origin, email, signal), registered);
+  }
+});
+
+test('an unavailable or invalid face lookup cannot continue login or enrollment', async t => {
+  const fetch = t.mock.method(globalThis, 'fetch');
+  for (const response of [
+    () => Promise.reject(new TypeError('offline')),
+    () => Promise.reject(new DOMException('timeout', 'AbortError')),
+    () => Response.json({ success: true, registered: false }, { status: 503 }),
+    () => Response.json({ success: false, registered: false }),
+    () => Response.json({ success: true, registered: 'false' }),
+    () => new Response('invalid JSON'),
+  ]) {
+    fetch.mock.mockImplementation(response);
+    await assert.rejects(checkFaceRegistered('http://localhost:5000', 'demo@example.invalid', new AbortController().signal));
+  }
+});
 
 test('reject external, malformed or ambiguous notice links', () => {
   for (const link of ['https://example.org', '//example.org', ' //example.org', 'a\\b', 'http:\n//example.org', null]) {

@@ -1,7 +1,8 @@
-import { createContext, useContext, useState, useEffect, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useState, useEffect, useRef, type ReactNode } from "react";
 import api from "@/api/axiosConfig";
 import websocketService from "@/pages/ChatComponents/websocketService";
 import { clearSession, getAccessToken, revokeSession, saveTokens } from "@/lib/authSession";
+import { takeReturnTo } from "@/lib/returnTo";
 
 export interface AuthUserInfo {
   userId?: number;
@@ -20,14 +21,32 @@ export interface AuthUserInfo {
   }
 
   export interface LoginPayload extends AuthUserInfo {
-    accessToken?: string;
+    userId: number;
+    email: string;
+    accessToken: string;
     refreshToken?: string;
+  }
+
+  interface PendingLogin {
+    data: LoginPayload;
+    path: "/face-recognize" | "/face-capture";
+    setupProfile: boolean;
+  }
+
+  function profileAfterLogin({ data, path, setupProfile }: PendingLogin) {
+    if (!setupProfile && path !== "/face-capture") return undefined;
+    if (data.freelancerId) return "/settingsfreelancer";
+    if (data.clientId) return "/client/profile";
+    return "/";
   }
 
   export interface AuthContextValue {
     userInfo: AuthUserInfo | null;
     isLoggedIn: boolean;
-    login: (data: LoginPayload) => void;
+    beginFaceLogin: (data: LoginPayload, setupProfile?: boolean) => void;
+    faceStep: { email: string; path: PendingLogin["path"]; profilePath?: string } | null;
+    startFaceCapture: () => void;
+    completeFaceLogin: () => boolean;
     logout: () => void;
     session: AuthSession;
     recheckSession: () => void;
@@ -36,7 +55,10 @@ export interface AuthUserInfo {
   const defaultAuthContext: AuthContextValue = {
     userInfo: null,
     isLoggedIn: false,
-    login: () => { },
+    beginFaceLogin: () => { },
+    faceStep: null,
+    startFaceCapture: () => { },
+    completeFaceLogin: () => false,
     logout: () => { },
     session: { status: "guest", role: null },
     recheckSession: () => { },
@@ -49,6 +71,10 @@ export interface AuthUserInfo {
   export const AuthProvider = ({ children }: { children: ReactNode }) => {
     const [isLoggedIn, setIsLoggedIn] = useState(false);
     const [userInfo, setUserInfo] = useState<AuthUserInfo | null>(null);
+    // Không lưu token xuống trình duyệt hoặc mở WebSocket khi chưa qua bước khuôn mặt.
+    const [pending, setPending] = useState<PendingLogin | null>(null);
+    // Chặn phản hồi đến muộn ngay khi người dùng thoát, trước lần render tiếp theo.
+    const activeLogin = useRef<LoginPayload | null>(null);
     // localStorage sửa được, nên vai trò chỉ tin khi server đã xác nhận
       const [session, setSession] = useState<AuthSession>(() => ({
         status: getAccessToken() ? "checking" : "guest",
@@ -122,28 +148,46 @@ useEffect(() => {
     }
   }, []);
 
-  const login = (data: LoginPayload) => {
+  const beginFaceLogin = (data: LoginPayload, setupProfile = false) => {
+    if (!data?.accessToken || !data.email || !data.userId) throw new Error("Invalid login response");
+    // Có thể còn userInfo của tài khoản trước ngay cả khi token đã hết phiên.
+    clearSession();
+    websocketService.disconnect();
+    setUserInfo(null);
+    setIsLoggedIn(false);
+    setSession({ status: "guest", role: null });
+    activeLogin.current = data;
+    setPending({ data, path: "/face-recognize", setupProfile });
+  };
+
+  const startFaceCapture = useCallback(() => {
+    setPending(current => current && { ...current, path: "/face-capture" });
+  }, []);
+
+  const completeFaceLogin = useCallback(() => {
+    if (!pending || pending.data !== activeLogin.current) return false;
+    const { data } = pending;
+    activeLogin.current = null;
+    setPending(null);
     setIsLoggedIn(true);
     saveTokens(data.accessToken, data.refreshToken);
     setSession({ status: "verified", role: data.role ?? null });
 
-      const userInfoData: AuthUserInfo = {
-        userId: data.userId,
-        role: data.role,
-        freelancerId: data.freelancerId,
-        clientId: data.clientId,
-        email: data.email,
-        lat: data.lat,
-        lng: data.lng,
-      };
+    const userInfoData: AuthUserInfo = {
+      userId: data.userId,
+      role: data.role,
+      freelancerId: data.freelancerId,
+      clientId: data.clientId,
+      email: data.email,
+      lat: data.lat,
+      lng: data.lng,
+    };
 
-      setUserInfo(userInfoData);
+    setUserInfo(userInfoData);
     localStorage.setItem("userInfo", JSON.stringify(userInfoData));
-
-    if (data.userId) {
-      initializeWebSocketConnection(data.userId);
-    }
-  };
+    initializeWebSocketConnection(data.userId);
+    return true;
+  }, [pending]);
 
     const initializeWebSocketConnection = (userId: number) => {
       if (!websocketService.isConnected() && userId) {
@@ -161,7 +205,10 @@ useEffect(() => {
     };
 
     const logout = () => {
-      revokeSession(); // thu hồi token phía server (gửi kèm token trước khi xóa)
+      activeLogin.current = null;
+      if (pending) takeReturnTo();
+      revokeSession(pending?.data.accessToken);
+      setPending(null);
       clearSession();
       setUserInfo(null);
       setSession({ status: "guest", role: null });
@@ -176,7 +223,14 @@ useEffect(() => {
           value={{
             userInfo,
             isLoggedIn,
-            login,
+            beginFaceLogin,
+            faceStep: pending && {
+              email: pending.data.email,
+              path: pending.path,
+              profilePath: profileAfterLogin(pending),
+            },
+            startFaceCapture,
+            completeFaceLogin,
             logout,
             session,
             recheckSession: () => setCheckKey((key) => key + 1),

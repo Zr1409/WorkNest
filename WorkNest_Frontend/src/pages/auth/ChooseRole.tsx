@@ -5,7 +5,6 @@ import AuthShell from "@/components/auth/AuthShell";
 import { notification } from "antd";
 import api from "@/api/axiosConfig";
 import { useAuth } from "@/contexts/AuthContext";
-import { checkFaceRegistered } from "@/lib/faceService";
 import { useLanguage } from "@/contexts/LanguageContext";
 
 const ticketKey = "worknest.chooseRole";
@@ -37,7 +36,7 @@ const ChooseRole = () => {
   const submitting = useRef(false);
   const [error, setError] = useState("");
   const navigate = useNavigate();
-  const { login } = useAuth();
+  const { beginFaceLogin } = useAuth();
   const coords = useRef<GeolocationCoordinates | null>(null);
 
   useEffect(() => {
@@ -84,33 +83,11 @@ const ChooseRole = () => {
       }
       const { data } = await api.post(`/v1/account/choose-role?${params}`);
       if (!data?.accessToken || !data.userId || data.role !== role) throw new Error();
-      // Publishing a new session remounts the layout. Finish the async lookup
-      // before login so the consumed ticket cannot be submitted a second time.
-      forgetTicket();
-      let registered: boolean | null | undefined;
-      try {
-        registered = await checkFaceRegistered(data.email, AbortSignal.timeout(8000));
-      } catch {
-        registered = undefined;
-      }
-      login(data);
-      if (registered === undefined) {
-        navigate("/face-recognize", { replace: true });
-        return;
-      }
-      if (registered === false) {
-        notification.info({ message: t("face.notRegisteredTitle"), description: t("face.registerPrompt") });
-        navigate("/face-capture", { replace: true });
-        return;
-      }
-      if (registered === null) {
-        notification.info({ message: t("face.skippedTitle"), description: t("face.skippedDesc"), key: "face-skipped" });
-      }
+      beginFaceLogin(data, true);
       if (role === "CLIENT") {
         notification.info({ message: t("common.notice"), description: t("chooseRole.verifyEmail") });
       }
       notification.success({ message: t("chooseRole.successTitle"), description: t("chooseRole.welcome") });
-      navigate(role === "FREELANCER" ? "/settingsfreelancer" : "/client/profile", { replace: true });
     } catch (err) {
       const status = (err as { response?: { status?: number } })?.response?.status;
       setError(t(status === 417 || status === 401 ? "chooseRole.restart" : "chooseRole.unconfirmed"));

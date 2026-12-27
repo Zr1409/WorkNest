@@ -23,7 +23,7 @@ const videoConstraints = {
 };
 
 const FaceVerification = () => {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const tRef = useRef(t);
   tRef.current = t;
   const webcamRef = useRef<Webcam>(null);
@@ -31,8 +31,9 @@ const FaceVerification = () => {
   // Khóa bằng ref: không gửi lần quét mới khi lần trước chưa xong (server cần ~2 giây/lần)
   const busyRef = useRef(false);
   const navigate = useNavigate();
-  const { userInfo, logout } = useAuth();
-  const email = userInfo?.email;
+  const { faceStep, startFaceCapture, completeFaceLogin, logout } = useAuth();
+  const email = faceStep?.email;
+  const profilePath = faceStep?.profilePath;
   const [attempt, setAttempt] = useState(0);
   const [errorMessage, setErrorMessage] = useState("");
 
@@ -46,25 +47,15 @@ const FaceVerification = () => {
         return;
       }
       try {
-        const registered = await checkFaceRegistered(email, controller.signal);
+        const registered = await checkFaceRegistered(config.current.PY_URL, email, controller.signal);
         if (!active) return;
-        if (registered === null) {
-          // Dịch vụ nhận diện không chạy: không giữ người dùng ở đây, cho vào thẳng ứng dụng.
-          notification.info({
-            message: tRef.current("face.skippedTitle"),
-            description: tRef.current("face.skippedDesc"),
-            key: "face-skipped",
-          });
-          navigate(takeReturnTo(), { replace: true });
-          return;
-        }
         if (!registered) {
-          navigate("/face-capture", { replace: true });
+          startFaceCapture();
           return;
         }
         setHasCamera(true);
       } catch {
-        if (active) setErrorMessage(tRef.current("face.checkErrorDesc"));
+        if (active) setErrorMessage(tRef.current(controller.signal.aborted ? "face.serverSlow" : "face.serverDown"));
       } finally {
         clearTimeout(timeout);
       }
@@ -75,7 +66,7 @@ const FaceVerification = () => {
       controller.abort();
       clearTimeout(timeout);
     };
-  }, [attempt, email, navigate]);
+  }, [attempt, email, startFaceCapture]);
 
   useEffect(() => {
     if (!hasCamera || !email || errorMessage) return;
@@ -88,7 +79,7 @@ const FaceVerification = () => {
       busyRef.current = true;
       const controller = new AbortController();
       request = controller;
-      const timeout = setTimeout(() => controller.abort(), 20000);
+      const timeout = setTimeout(() => controller.abort(), 45000);
       try {
         const res = await fetch(`${config.current.PY_URL}/api/verify-face`, {
           signal: controller.signal,
@@ -101,25 +92,26 @@ const FaceVerification = () => {
           body: JSON.stringify({ image: imageSrc, userId: email }),
         });
 
-        if (res.status >= 500 || res.status === 429) throw new Error();
         const data = await res.json();
         if (!active) return;
+        const detail = language === "vi" && typeof data?.message === "string" ? data.message : "";
         if (!res.ok) {
-          notification.error({
-            message: tRef.current("face.notFoundTitle"),
-            description: tRef.current("face.adjustCamera"),
-            key: "face-verification-warning",
-          });
+          setErrorMessage(res.status === 503 && data?.success === false && detail
+            ? detail : tRef.current("face.serverDown"));
           return;
         }
+        if (typeof data?.success !== "boolean") throw new Error("Invalid verification response");
         if (data.success === true) {
           clearInterval(interval);
+          if (!completeFaceLogin()) return;
+          notification.destroy("face-verification-warning");
           notification.success({ message: tRef.current("face.success") });
-          navigate(takeReturnTo(), { replace: true });
+          navigate(takeReturnTo(profilePath), { replace: true });
         } else {
+          const qualityHint = detail && detail !== "Không khớp khuôn mặt." ? detail : "";
           notification.warning({
-            message: tRef.current("face.noMatchTitle"),
-            description: tRef.current("face.lookStraight"),
+            message: tRef.current(qualityHint ? "face.checkErrorTitle" : "face.noMatchTitle"),
+            description: qualityHint || tRef.current("face.lookStraight"),
             key: "face-verification-warning",
           });
         }
@@ -135,8 +127,9 @@ const FaceVerification = () => {
       active = false;
       request?.abort();
       clearInterval(interval);
+      notification.destroy("face-verification-warning");
     };
-  }, [hasCamera, email, errorMessage, navigate]);
+  }, [hasCamera, email, errorMessage, navigate, completeFaceLogin, profilePath, language]);
 
   return (
     <div className="min-h-screen py-10 md:py-16 bg-background dark:bg-background flex items-center justify-center relative overflow-hidden">
@@ -201,18 +194,7 @@ const FaceVerification = () => {
               )}
             </div>}
 
-            {errorMessage ? (
-              <div className="mt-4 flex flex-wrap justify-center gap-3">
-                <Button variant="outline" onClick={() => { logout(); navigate("/login", { replace: true }); }}>
-                  {t("logout")}
-                </Button>
-                <Button onClick={() => {
-                  setHasCamera(false);
-                  setErrorMessage("");
-                  setAttempt(n => n + 1);
-                }}>{t("common.retry")}</Button>
-              </div>
-            ) : hasCamera && <div className="mt-6 flex flex-col items-center gap-3">
+            {!errorMessage && hasCamera && <div className="mt-6 flex flex-col items-center gap-3">
               <div className="inline-flex items-center gap-2 text-xs font-semibold text-primary">
                 <span className="w-2 h-2 rounded-full bg-primary animate-ping" />
                 <span>{t("face.scanning")}</span>
@@ -221,6 +203,16 @@ const FaceVerification = () => {
                 {t("face.autoLogin")}
               </p>
             </div>}
+            <div className="mt-4 flex flex-wrap justify-center gap-3">
+              <Button variant="outline" onClick={() => { logout(); navigate("/", { replace: true }); }}>
+                {t("notfound.backHome")}
+              </Button>
+              {errorMessage && <Button onClick={() => {
+                setHasCamera(false);
+                setErrorMessage("");
+                setAttempt(n => n + 1);
+              }}>{t("common.retry")}</Button>}
+            </div>
           </Card>
         </FadeInWhenVisible>
       </div>

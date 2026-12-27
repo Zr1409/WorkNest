@@ -15,6 +15,8 @@ import {
   RotateCcw,
 } from "lucide-react";
 import { useLanguage } from "@/contexts/LanguageContext";
+import { useAuth } from "@/contexts/AuthContext";
+import { takeReturnTo } from "@/lib/returnTo";
 
 const directions = ["front", "left", "right"] as const;
 type Direction = (typeof directions)[number];
@@ -33,9 +35,14 @@ const directionMessages = {
 
 const FaceCapture = () => {
   const { t } = useLanguage();
+  const { faceStep, completeFaceLogin, logout } = useAuth();
   const tRef = useRef(t);
   tRef.current = t;
   const webcamRef = useRef<Webcam>(null);
+  const [cameraReady, setCameraReady] = useState(false);
+  const [cameraError, setCameraError] = useState(false);
+  const [cameraAttempt, setCameraAttempt] = useState(0);
+  const uploadRef = useRef<AbortController | null>(null);
   const [modelsLoaded, setModelsLoaded] = useState(false);
   const [capturedImages, setCapturedImages] = useState<
     Record<Direction, string[]>
@@ -50,7 +57,6 @@ const FaceCapture = () => {
   const [message, setMessage] = useState("");
   const [progress, setProgress] = useState(0);
   const intervalRef = useRef<NodeJS.Timeout | null>(null);
-  const currentDirectionRef = useRef<Direction>("front");
   const navigate = useNavigate();
 
   // Load models khi component mount
@@ -72,8 +78,11 @@ const FaceCapture = () => {
     loadModels();
 
     return () => {
+      uploadRef.current?.abort();
+      uploadRef.current = null;
       if (intervalRef.current) {
         clearInterval(intervalRef.current);
+        intervalRef.current = null;
       }
     };
   }, []);
@@ -87,9 +96,7 @@ const FaceCapture = () => {
     setProgress(Math.min((total / 9) * 100, 100));
   }, [capturedImages]);
 
-  // Cập nhật ref khi currentDirection thay đổi
   useEffect(() => {
-    currentDirectionRef.current = currentDirection;
     setMessage(t(directionMessages[currentDirection]));
   }, [currentDirection, t]);
 
@@ -122,7 +129,7 @@ const FaceCapture = () => {
   };
 
   const handleStartCapture = () => {
-    if (!modelsLoaded || !webcamRef.current) {
+    if (!modelsLoaded || !cameraReady || !webcamRef.current) {
       notification.warning({
         message: t("faceCapture.notReady"),
         description: t("faceCapture.notReadyDesc"),
@@ -130,45 +137,44 @@ const FaceCapture = () => {
       return;
     }
 
-    setCapturedImages({ front: [], left: [], right: [] });
+    const images: Record<Direction, string[]> = { front: [], left: [], right: [] };
+    setCapturedImages(images);
     setCurrentDirection("front");
     setMessage(t(directionMessages.front));
     setIsCapturing(true);
 
-    intervalRef.current = setInterval(async () => {
-      if (!webcamRef.current?.video) return;
-
-      const dir = await getFaceDirection(webcamRef.current.video);
-      const currentDir = currentDirectionRef.current;
-
-      if (dir !== currentDir) return;
-
-      setCapturedImages((prev) => {
-        const currentImages = prev[currentDir];
-        if (currentImages.length >= 3) return prev;
-
-        const image = webcamRef.current!.getScreenshot();
-        if (!image) return prev;
-
-        const updated = {
-          ...prev,
-          [currentDir]: [...currentImages, image],
-        };
-
-        if (updated[currentDir].length === 3) {
-          const nextIndex = directions.indexOf(currentDir) + 1;
-          if (nextIndex < directions.length) {
-            const nextDir = directions[nextIndex];
-            setCurrentDirection(nextDir);
-          } else {
-            if (intervalRef.current) clearInterval(intervalRef.current);
-            sendImagesToServer(updated);
-          }
+    let index = 0;
+    let detecting = false;
+    let captured = images;
+    const timer = setInterval(async () => {
+      const video = webcamRef.current?.video;
+      if (detecting || !video || video.readyState < 2 || document.hidden) return;
+      detecting = true;
+      try {
+        const dir = await getFaceDirection(video);
+        if (timer !== intervalRef.current || !dir || dir !== directions[index]) return;
+        const image = webcamRef.current?.getScreenshot();
+        if (!image) return;
+        captured = { ...captured, [dir]: [...captured[dir], image] };
+        setCapturedImages(captured);
+        if (captured[dir].length < 3) return;
+        index++;
+        if (index < directions.length) {
+          setCurrentDirection(directions[index]);
+        } else {
+          clearInterval(timer);
+          intervalRef.current = null;
+          void sendImagesToServer(captured);
         }
-
-        return updated;
-      });
+      } catch {
+        if (timer !== intervalRef.current) return;
+        handleCancelCapture();
+        setMessage(t("faceCapture.verifyFailed"));
+      } finally {
+        detecting = false;
+      }
     }, 500);
+    intervalRef.current = timer;
   };
 
   const sendImagesToServer = async (images: Record<Direction, string[]>) => {
@@ -176,15 +182,16 @@ const FaceCapture = () => {
     setProcessing(true);
     setMessage(t("faceCapture.saving"));
 
+    const controller = new AbortController();
+    uploadRef.current = controller;
+    const timeout = setTimeout(() => controller.abort(), 90000);
     try {
-      const userInfoStr = localStorage.getItem("userInfo");
-      if (!userInfoStr) throw new Error("User info not found");
-      const userInfo = JSON.parse(userInfoStr);
-      const email = userInfo.email;
+      if (!faceStep) throw new Error("Missing login");
 
       const response = await fetch(
         `${config.current.PY_URL}/api/register-face`,
         {
+          signal: controller.signal,
           method: "POST",
           headers: {
             "Content-Type": "application/json",
@@ -192,7 +199,7 @@ const FaceCapture = () => {
             "ngrok-skip-browser-warning": "true",
           },
           body: JSON.stringify({
-            userId: email,
+            userId: faceStep.email,
             images,
           }),
         }
@@ -200,7 +207,10 @@ const FaceCapture = () => {
 
       const data = await response.json();
 
-      if (data.success) {
+      if (controller.signal.aborted) return;
+      if (!response.ok) throw new Error("Registration unavailable");
+      if (data.success === true) {
+        if (!completeFaceLogin()) return;
         setMessage(t("faceCapture.done"));
 
         notification.success({
@@ -208,13 +218,7 @@ const FaceCapture = () => {
           description: t("chooseRole.welcome"),
         });
 
-        if (userInfo.freelancerId) {
-          navigate("/settingsfreelancer");
-        } else if (userInfo.clientId) {
-          navigate("/client/profile");
-        } else {
-          navigate("/");
-        }
+        navigate(takeReturnTo(faceStep.profilePath), { replace: true });
       } else {
         setMessage(
           data.message ||
@@ -227,21 +231,26 @@ const FaceCapture = () => {
             t("faceCapture.noMatch"),
         });
       }
-    } catch (err) {
-      console.error(err);
+    } catch {
+      if (uploadRef.current !== controller) return;
       setMessage(t("faceCapture.verifyFailed"));
       notification.error({
         message: t("api.networkTitle"),
         description: t("faceCapture.serverDown"),
       });
     } finally {
-      setProcessing(false);
+      clearTimeout(timeout);
+      if (uploadRef.current === controller) {
+        uploadRef.current = null;
+        setProcessing(false);
+      }
     }
   };
 
   const handleCancelCapture = () => {
     if (intervalRef.current) {
       clearInterval(intervalRef.current);
+      intervalRef.current = null;
     }
     setIsCapturing(false);
     setMessage("");
@@ -270,7 +279,15 @@ const FaceCapture = () => {
             {/* Webcam Viewport */}
             <div className="relative max-w-[360px] mx-auto aspect-square rounded-lg overflow-hidden border-2 border-primary/20 shadow-premium bg-ink flex items-center justify-center">
               <Webcam
+                key={cameraAttempt}
                 ref={webcamRef}
+                audio={false}
+                onUserMedia={() => setCameraReady(true)}
+                onUserMediaError={() => {
+                  setCameraReady(false);
+                  setCameraError(true);
+                  handleCancelCapture();
+                }}
                 width={360}
                 height={360}
                 mirrored={true}
@@ -301,7 +318,7 @@ const FaceCapture = () => {
             <div className="mt-5 text-center">
               <div className="min-h-[28px]">
                 <p className="text-sm font-semibold text-primary transition-colors">
-                  {message || (modelsLoaded ? t("faceCapture.ready") : t("faceCapture.preparing"))}
+                  {cameraError ? t("face.cameraErrorDesc") : message || (modelsLoaded ? t("faceCapture.ready") : t("faceCapture.preparing"))}
                 </p>
               </div>
 
@@ -342,11 +359,24 @@ const FaceCapture = () => {
               </div>
 
               {/* Actions */}
-              <div className="flex justify-center gap-3">
-                {!isCapturing && !processing ? (
+              <div className="flex flex-wrap justify-center gap-3">
+                <Button variant="outline" size="lg" onClick={() => {
+                  uploadRef.current?.abort();
+                  handleCancelCapture();
+                  logout();
+                  navigate("/", { replace: true });
+                }}>
+                  {t("notfound.backHome")}
+                </Button>
+                {cameraError ? (
+                  <Button size="lg" onClick={() => {
+                    setCameraError(false);
+                    setCameraAttempt(value => value + 1);
+                  }}>{t("common.retry")}</Button>
+                ) : !isCapturing && !processing ? (
                   <Button
                     onClick={handleStartCapture}
-                    disabled={!modelsLoaded}
+                    disabled={!modelsLoaded || !cameraReady}
                     variant="gradient"
                     size="lg"
                     className="px-8 text-sm font-semibold shadow-sm"
