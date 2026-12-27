@@ -1,5 +1,9 @@
-.env
-__pycache__/
-.idea/
-.settings/
-*.pyc
+*
+!app.py
+!cloudinary_config.py
+!face_engine.py
+!face_store.py
+!requirements.txt
+!models/
+!models/*.onnx
+!models/*-LICENSE.txt
