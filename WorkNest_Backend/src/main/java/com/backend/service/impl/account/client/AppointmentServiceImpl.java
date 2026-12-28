@@ -35,7 +35,16 @@ public class AppointmentServiceImpl implements AppointmentService {
     private final ClientRepository clientRepository;
     private final NotifyService notifyService;
 
+    private FreelancerJob applicationForClient(Long applicationId, Long clientId) {
+        return freelancerJobRepository.findById(applicationId)
+                .filter(application -> application.getJob() != null
+                        && application.getJob().getClient() != null
+                        && clientId.equals(application.getJob().getClient().getId()))
+                .orElseThrow(() -> new NotFoundException("Application not found for this client"));
+    }
+
     @Override
+    @Transactional
     public AppointmentDetailDTOResponse create(AppointmentDetailDTORequest appointmentDetailDTORequest) {
         if (appointmentDetailDTORequest == null) {
             throw new BadRequestException("appointmentDetailDTORequest cannot be null");
@@ -57,22 +66,25 @@ public class AppointmentServiceImpl implements AppointmentService {
             throw new BadRequestException("link cannot be null");
         }
 
-        Optional<FreelancerJob> freelancerJob = freelancerJobRepository.findById(appointmentDetailDTORequest.getFreelancerJobId());
+        FreelancerJob freelancerJob = applicationForClient(appointmentDetailDTORequest.getFreelancerJobId(),
+                appointmentDetailDTORequest.getClientId());
 
-        Freelancer freelancer = freelancerRepository.findById(freelancerJob.get().getFreelancer().getId()).get();
+        Freelancer freelancer = freelancerRepository.findById(freelancerJob.getFreelancer().getId())
+                .orElseThrow(() -> new NotFoundException("Freelancer not found"));
         User user = freelancer.getUser();
-        Client client = clientRepository.findById(appointmentDetailDTORequest.getClientId()).get();
+        Client client = clientRepository.findById(appointmentDetailDTORequest.getClientId())
+                .orElseThrow(() -> new NotFoundException("Client not found"));
 
         Appointment appointment = appointmentMapper.toEntity(appointmentDetailDTORequest);
         appointment.setClient(client);
-        appointment.setFreelancerJob(freelancerJob.get());
+        appointment.setFreelancerJob(freelancerJob);
         appointmentRepository.save(appointment);
 
         AppointmentDetailDTOResponse appointmentDetailDTOResponse = appointmentMapper.toResponseDto(appointment);
         appointmentDetailDTOResponse.setName(freelancer.getUser().getLastName() + " " + freelancer.getUser().getFirstName());
         appointmentDetailDTOResponse.setMail(user.getAccount().getEmail());
         appointmentDetailDTOResponse.setPhone(user.getPhoneNumber());
-        notifyService.sendNotification(freelancerJob.get().getFreelancer().getUser().getId(), "Bạn có lịch hẹn với khách hàng " + client.getUser().getFirstName() + " " + client.getUser().getLastName(), "freelancer/appointment");
+        notifyService.sendNotification(user.getId(), "Bạn có lịch hẹn với khách hàng " + client.getUser().getFirstName() + " " + client.getUser().getLastName(), "freelancer/appointment");
 
         return appointmentDetailDTOResponse;
     }
@@ -147,6 +159,7 @@ public class AppointmentServiceImpl implements AppointmentService {
 
 
     @Override
+    @Transactional
     public AppointmentDetailDTOResponse update(Long id, AppointmentDetailDTORequest request) {
         if (id == null) {
             throw new BadRequestException("Appointment id cannot be null");
@@ -182,9 +195,8 @@ public class AppointmentServiceImpl implements AppointmentService {
         if (request.getFreelancerJobId() != null &&
                 !request.getFreelancerJobId().equals(appointment.getFreelancerJob().getId())) {
 
-            FreelancerJob freelancerJob = freelancerJobRepository.findById(request.getFreelancerJobId())
-                    .orElseThrow(() -> new NotFoundException("FreelancerJob not found with id: " + request.getFreelancerJobId()));
-            appointment.setFreelancerJob(freelancerJob);
+            appointment.setFreelancerJob(applicationForClient(request.getFreelancerJobId(),
+                    appointment.getClient().getId()));
         }
 
         appointmentRepository.save(appointment);

@@ -113,6 +113,7 @@ class AppointmentServiceImplTest {
         mockClient = new Client();
         mockClient.setId(1L);
         mockClient.setUser(mockClientUser);
+        mockJob.setClient(mockClient);
 
         mockAppointment = new Appointment();
         mockAppointment.setId(1L);
@@ -137,6 +138,39 @@ class AppointmentServiceImplTest {
         mockResponse.setPhone("1234567890");
         mockResponse.setJobId(10L);
         mockResponse.setJobTitle("Test Job");
+    }
+
+    @Test
+    void createRejectsApplicationOutsideTheClientsJobs() {
+        when(freelancerJobRepository.findById(1L)).thenReturn(Optional.of(mockFreelancerJob));
+        validRequest.setClientId(2L);
+        assertThrows(NotFoundException.class, () -> appointmentService.create(validRequest));
+        verify(appointmentRepository, never()).save(any());
+        verifyNoInteractions(notifyService);
+    }
+
+    @Test
+    void createRejectsMissingApplication() {
+        when(freelancerJobRepository.findById(1L)).thenReturn(Optional.empty());
+        assertThrows(NotFoundException.class, () -> appointmentService.create(validRequest));
+        verify(appointmentRepository, never()).save(any());
+    }
+
+    @Test
+    void updateChecksTheExistingOwnerBeforeChangingApplication() {
+        Client other = new Client();
+        other.setId(2L);
+        Job otherJob = new Job();
+        otherJob.setClient(other);
+        FreelancerJob replacement = new FreelancerJob();
+        replacement.setJob(otherJob);
+        validRequest.setFreelancerJobId(99L);
+        validRequest.setClientId(2L);
+        when(appointmentRepository.findById(1L)).thenReturn(Optional.of(mockAppointment));
+        when(freelancerJobRepository.findById(99L)).thenReturn(Optional.of(replacement));
+        assertThrows(NotFoundException.class, () -> appointmentService.update(1L, validRequest));
+        verify(appointmentRepository, never()).save(any());
+        verifyNoInteractions(notifyService);
     }
 
     @Test
