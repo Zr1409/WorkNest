@@ -58,6 +58,12 @@ class ConcurrencyIntegrationTest {
 
     private static final int THREADS = 6;
 
+    // Check the original seed before the concurrency tests change jobs, wallets and applications.
+    @org.junit.jupiter.api.BeforeAll
+    static void validateSeed(@Autowired javax.sql.DataSource dataSource) {
+        DemoDataAssertions.verify(new org.springframework.jdbc.core.JdbcTemplate(dataSource));
+    }
+
     @org.springframework.test.context.bean.override.mockito.MockitoBean
     org.springframework.mail.javamail.JavaMailSender mailSender;
 

@@ -12,8 +12,8 @@ import os, hashlib, hmac, json, sys, time, urllib.parse, urllib.request, concurr
 
 BASE = os.environ.get("WORKNEST_E2E_BASE", "http://127.0.0.1:8090/api")
 SEED_PASSWORD = "123456"           # V1 PHẦN 2: mật khẩu mẫu
-CLIENT = "quangbmps2843700@fpt.edu.vn"
-FREELANCER = "quangvdps3668000@fpt.edu.vn"
+CLIENT = "quangbmps2843700@hcmute.edu.vn"
+FREELANCER = "quangvdps3668000@hcmute.edu.vn"
 VNP_SECRET = os.environ.get("WORKNEST_E2E_VNP_SECRET", "E2E_ONLY_SECRET_NOT_REAL_0123456789")  # khóa giả của server test
 
 results = []
