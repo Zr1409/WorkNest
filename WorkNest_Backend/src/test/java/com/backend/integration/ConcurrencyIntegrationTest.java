@@ -65,6 +65,18 @@ class ConcurrencyIntegrationTest {
     }
 
     @Test
+    void skillListCountsBothSidesWithoutMultiplyingRows(@Autowired org.springframework.jdbc.core.JdbcTemplate jdbc) {
+        var skills = skillRepository.findAllWithUsageCounts();
+        assertEquals(jdbc.queryForObject("SELECT COUNT(*) FROM skill", Integer.class), skills.size());
+        assertEquals(skills.size(), skills.stream().map(s -> s.getSkillName()).distinct().count());
+        assertEquals(jdbc.queryForObject("SELECT COUNT(*) FROM freelancer_skill", Long.class),
+                skills.stream().mapToLong(s -> s.getQuantityFreelancerSkill()).sum());
+        assertEquals(jdbc.queryForObject("SELECT COUNT(*) FROM job_skill", Long.class),
+                skills.stream().mapToLong(s -> s.getQuantityJobSkill()).sum());
+        assertTrue(skills.stream().anyMatch(s -> s.getQuantityJobSkill() == 0 && s.getQuantityFreelancerSkill() == 0));
+    }
+
+    @Test
     @org.springframework.transaction.annotation.Transactional
     void expiryOnlyClosesOpenJobsAndIsIdempotent(@Autowired org.springframework.jdbc.core.JdbcTemplate jdbc) {
         jdbc.update("""

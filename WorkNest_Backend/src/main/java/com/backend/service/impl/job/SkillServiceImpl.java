@@ -17,7 +17,6 @@ import org.springframework.stereotype.Service;
 
 import java.util.List;
 import java.util.Optional;
-import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -58,19 +57,7 @@ public class SkillServiceImpl implements SkillService {
 
     @Override
     public List<SkillDTOResponse> getAll() {
-        return skillRepository.findAll().stream()
-                .map(skill -> {
-                    Long quantityFreelancerSkill = freelancerSkillRepository.countBySkillId(skill.getId());
-                    Long quantityJobSkill = jobSkillRepository.countBySkillId(skill.getId());
-
-                    return new SkillDTOResponse(
-                            skill.getId(),
-                            skill.getSkillName(),
-                            quantityFreelancerSkill,
-                            quantityJobSkill
-                    );
-                })
-                .collect(Collectors.toList());
+        return skillRepository.findAllWithUsageCounts();
     }
     @Override
     public Boolean deleteById(Long id) {
