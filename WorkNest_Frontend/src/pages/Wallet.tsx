@@ -40,6 +40,7 @@ interface Summary {
 
 const PRESETS = [50_000, 100_000, 200_000, 500_000, 1_000_000];
 const PAGE_SIZE = 10;
+const FILTER_LABEL = "flex min-w-0 flex-col gap-1.5 text-[13px]";
 const FIELD = "h-11 w-full min-w-0 rounded-lg border border-input bg-card px-3 text-[15px] transition-colors focus-visible:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/25";
 
 function readUserId(): number | undefined {
@@ -460,12 +461,12 @@ function TopUp({ currentBalance }: { currentBalance?: number }) {
                       <EmptyState photo="finance" className="mt-4" icon={<ReceiptText className="h-6 w-6" />} title={t("wallet.noActivity")} />
                     ) : (
                       <>
-                        <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-6">
-                          <label className="min-w-0 text-[13px]">
+                        <div className="mt-4 grid grid-cols-1 items-end gap-x-3 gap-y-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-2 min-[1152px]:grid-cols-3">
+                          <label className={FILTER_LABEL}>
                             {t("wallet.colDescription")}
                             <input type="search" className={FIELD} value={filter.term} onChange={(e) => set({ term: e.target.value })} />
                           </label>
-                          <label className="min-w-0 text-[13px]">
+                          <label className={FILTER_LABEL}>
                             {t("wallet.colType")}
                             <select className={FIELD} value={filter.type} onChange={(e) => set({ type: e.target.value })}>
                               <option value="">{t("wallet.allTypes")}</option>
@@ -473,7 +474,7 @@ function TopUp({ currentBalance }: { currentBalance?: number }) {
                               <option value={WITHDRAW}>{t("status.WITHDRAW")}</option>
                             </select>
                           </label>
-                          <label className="min-w-0 text-[13px]">
+                          <label className={FILTER_LABEL}>
                             {t("wallet.method")}
                             <select className={FIELD} value={filter.method} onChange={e => set({ method: e.target.value })}>
                               <option value="">{t("wallet.allMethods")}</option>
@@ -481,7 +482,7 @@ function TopUp({ currentBalance }: { currentBalance?: number }) {
                               <option value="VNPAY">VNPay</option>
                             </select>
                           </label>
-                          <label className="min-w-0 text-[13px]">
+                          <label className={FILTER_LABEL}>
                             {t("wallet.colStatus")}
                             <select className={FIELD} value={filter.status} onChange={(e) => set({ status: e.target.value })}>
                               <option value="">{t("wallet.allStatuses")}</option>
@@ -492,11 +493,11 @@ function TopUp({ currentBalance }: { currentBalance?: number }) {
                               ))}
                             </select>
                           </label>
-                          <label className="min-w-0 text-[13px]">
+                          <label className={FILTER_LABEL}>
                             {t("wallet.from")}
                             <input type="date" className={FIELD} value={filter.from} max={filter.to || undefined} onChange={(e) => set({ from: e.target.value })} />
                           </label>
-                          <label className="min-w-0 text-[13px]">
+                          <label className={FILTER_LABEL}>
                             {t("wallet.to")}
                             <input type="date" className={FIELD} value={filter.to} min={filter.from || undefined} onChange={(e) => set({ to: e.target.value })} />
                           </label>
