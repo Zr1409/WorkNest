@@ -9,7 +9,7 @@ WorkNest is a freelance job and project marketplace. **Clients** post jobs, **Fr
 | REST endpoints | 260 (Spring Boot, under `/api`) |
 | Database tables | 60 (MySQL 8, managed by Flyway V1–V3) |
 | UI languages | 5 (Vietnamese, English, Korean, Japanese, Simplified Chinese) |
-| Automated tests | 191 backend tests (JUnit 5, Mockito, MySQL integration), 5 frontend unit tests |
+| Automated tests | 201 backend tests (JUnit 5, Mockito, MySQL integration), 12 frontend tests, 39 Flask tests |
 
 ---
 
@@ -42,7 +42,7 @@ WorkNest is a freelance job and project marketplace. **Clients** post jobs, **Fr
 | Payments | Wallet, top-up through VNPay and MoMo (sandbox), posting packages (Normal, Silver, Gold, Diamond), transaction history |
 | Communication | Real-time chat (STOMP over SockJS), video calls, notifications, community feed (posts, likes, comments, follows), FAQ chatbot |
 | Administration | Dashboard and revenue statistics, accounts, job posts, categories, skills, schools, degrees, banners, abuse reports, chatbot content |
-| Other | Responsive UI, light/dark theme, 5 languages, optional face verification through the Flask service |
+| Other | Responsive UI, light/dark theme, 5 languages, face verification during browser login through Flask |
 
 ## Tech stack
 
@@ -51,7 +51,7 @@ WorkNest is a freelance job and project marketplace. **Clients** post jobs, **Fr
 | Frontend | React 18, TypeScript 5, Vite 5, Tailwind CSS 3, Radix UI / shadcn, Ant Design 5, framer-motion, Axios, STOMP/SockJS, Recharts, lucide-react |
 | Backend | Java 21, Spring Boot 4.1, Spring Security (JWT, OAuth2), Spring Data JPA (Hibernate in `validate` mode), MapStruct, Lombok, Flyway, WebSocket/STOMP, springdoc OpenAPI |
 | Database | MySQL 8 |
-| Face service | Python 3, Flask, face_recognition, OpenCV, Cloudinary |
+| Face service | Python 3, Flask, OpenCV YuNet and SFace, Cloudinary |
 | External services | Cloudinary (images), SMTP (email), VNPay and MoMo (payments), Google/GitHub OAuth |
 
 ## Repository structure
@@ -89,7 +89,7 @@ worknest/
 │  ├─ scripts/                      unit tests (ui.test.mjs) and language export script
 │  ├─ Dockerfile, nginx.conf, vercel.json   deployment files
 │  └─ .env.example                  list of frontend environment variables
-├─ Flask/                           optional face-recognition microservice
+├─ Flask/                           face-recognition microservice for browser login
 │  ├─ app.py                        /api/register-face, /api/check-face-registered, /api/verify-face
 │  ├─ cloudinary_config.py          Cloudinary setup from environment variables
 │  ├─ requirements.txt, Procfile, Dockerfile
@@ -105,7 +105,7 @@ worknest/
 | Maven | not required, the bundled Maven Wrapper (`mvnw` / `mvnw.cmd`) downloads it |
 | MySQL | 8.0, port 3306 |
 | Node.js | 22.x with npm |
-| Python | 3.10+ (only for the optional Flask service; `face_recognition` needs CMake and dlib build tools) |
+| Python | 3.10–3.12 recommended for local Flask. Use a fresh environment with OpenCV headless. |
 
 ## Getting started
 
@@ -124,7 +124,7 @@ Create your local environment files from the templates and fill in real values. 
 ```powershell
 Copy-Item WorkNest_Backend\.env.example WorkNest_Backend\.env
 Copy-Item WorkNest_Frontend\.env.example WorkNest_Frontend\.env
-Copy-Item Flask\.env.example Flask\.env      # only if you run the face service
+Copy-Item Flask\.env.example Flask\.env      # for local face verification
 ```
 
 ## Environment variables
@@ -156,7 +156,7 @@ The `GOOGLE_*` variables in `.env.example` are used only by the `npm run lang` t
 
 ### Flask (`Flask/.env`)
 
-`CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`. Optional: `PORT` (default 5000), `FLASK_DEBUG=1`.
+`CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`. Optional settings include `PORT` (default 5000), `FLASK_DEBUG=1` for local development and `WORKNEST_FACE_ANTISPOOF=1` for camera evaluation.
 
 ## Database and demo data
 
@@ -187,18 +187,24 @@ cd WorkNest_Frontend
 npm run dev
 ```
 
-Open `http://localhost:5173`.
+Open `http://localhost:5173`. Configure the face service below before signing in.
 
-### Face service (optional)
+### Face service for browser login
+
+For local development, set the Cloudinary credentials in `Flask/.env` and install the Python dependencies once from the repository root.
 
 ```powershell
 cd Flask
 python -m venv .venv; .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
-python app.py
+python -m unittest -v test_face_login
 ```
 
-The service listens on `http://localhost:5000`. If it is not running, the frontend skips the face-verification step after login and shows a notice, so the rest of the application works without it.
+With the default settings, `npm run dev` starts Flask on `127.0.0.1:5000` if needed. It prefers the Python interpreter in `Flask/.venv`. To run Flask separately, use `python -m flask --app app run --host=127.0.0.1 --port=5000` in `Flask/`. Set `VITE_FACE_API_ORIGIN` to use a different service. Production builds require a separately hosted service.
+
+Keep the ONNX files and licenses in `Flask/models`. New enrollments save nine authenticated images in the Cloudinary Media Library under `worknest_face_auth/<email>` and a separate authenticated SFace template. Verification uses the template and does not retain login frames. The service can still read the previous nine-image sets. See the [face service guide](Flask/README.md) for migration limits, camera tests and security gaps before deployment.
+
+Allow camera access in the browser. Users without a saved face enroll with three photos per direction, stored in Cloudinary. Returning users verify their face. The browser only saves the session after success. If the service is unavailable, retry or sign out. Reloading during this step requires signing in again.
 
 ## Testing
 
@@ -206,7 +212,7 @@ The service listens on `http://localhost:5000`. If it is not running, the fronte
 
 ```powershell
 cd WorkNest_Backend
-.\mvnw.cmd test            # 191 tests in 30 classes
+.\mvnw.cmd test            # 201 tests in 30 classes
 .\mvnw.cmd clean test      # use this if you see unexpected compile errors (stale target/ from an IDE build)
 ```
 
@@ -254,7 +260,7 @@ Deployment files:
 - Passwords are hashed with BCrypt; JWTs can be revoked server-side (logout, password change, ban).
 - Login, OTP and payment endpoints are rate limited.
 - Uploaded CVs and images are validated by type, size and path.
-- Face verification is an extra client-side step only; the backend does not rely on it.
+- The browser requires face verification or enrollment. Spring Boot still issues tokens before this step and does not enforce it on API requests.
 
 ## Known limitations
 
