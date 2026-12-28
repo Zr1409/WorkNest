@@ -19,4 +19,6 @@ public interface ChatBotMessageRepository extends JpaRepository<ChatBotMessage, 
 
     @Query("SELECT m FROM ChatBotMessage m WHERE m.detectedIntent IS NULL AND m.isFromBot = false ORDER BY m.sentAt DESC")
     List<ChatBotMessage> findUnrecognizedQueries();
+
+    java.util.Optional<ChatBotMessage> findFirstByMessageTextAndIsFromBotFalseOrderByIdDesc(String text);
 }

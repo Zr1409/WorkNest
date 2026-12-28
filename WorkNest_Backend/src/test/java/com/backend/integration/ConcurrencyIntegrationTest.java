@@ -45,6 +45,7 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 @Tag("mysql")
 @SpringBootTest(properties = {
+        "worknest.chatbot.ai.enabled=false",
         "spring.datasource.url=${WORKNEST_IT_DATASOURCE_URL:jdbc:mysql://localhost:3306/worknest_it?createDatabaseIfNotExist=true}",
         "vnpay.tmn-code=ITTEST01",
         "vnpay.hash-secret=IT_ONLY_SECRET_NOT_REAL_0123456789",
@@ -62,6 +63,240 @@ class ConcurrencyIntegrationTest {
     @org.junit.jupiter.api.BeforeAll
     static void validateSeed(@Autowired javax.sql.DataSource dataSource) {
         DemoDataAssertions.verify(new org.springframework.jdbc.core.JdbcTemplate(dataSource));
+    }
+
+
+    @Test
+    @org.springframework.transaction.annotation.Transactional
+    void chatbotUsesVisibleJobsAndRemembersOnlyTheCurrentSearch(
+            @Autowired com.backend.service.ChatbotService bot,
+            @Autowired org.springframework.jdbc.core.JdbcTemplate db) {
+        // Ép một bộ trạng thái xác định, không phụ thuộc ngày chạy bộ mẫu.
+        db.update("UPDATE job SET status='CLOSED'");
+        var ids = db.queryForList("""
+                SELECT DISTINCT j.id FROM job j JOIN job_skill js ON js.job_id=j.id
+                JOIN skill s ON s.id=js.skill_id JOIN client c ON c.id=j.client_id
+                JOIN users u ON u.id=c.user_id JOIN account a ON a.id=u.account_id
+                WHERE s.skill_name='ReactJS' AND a.status='ACTIVE' ORDER BY j.id LIMIT 4
+                """,Long.class);
+        assertEquals(4,ids.size());
+        for(long id:ids) db.update("""
+                UPDATE job SET status='OPEN', end_date=DATE_ADD(NOW(), INTERVAL 2 DAY),
+                work_mode='REMOTE', type_payment='FULL',from_price=10000000,to_price=18000000 WHERE id=?
+                """,id);
+        db.update("UPDATE job SET status='BANNED' WHERE id=?",ids.get(1));
+        db.update("UPDATE job SET end_date=DATE_SUB(NOW(), INTERVAL 1 DAY) WHERE id=?",ids.get(2));
+        db.update("UPDATE job SET to_price=24000000 WHERE id=?",ids.get(3));
+        String session = UUID.randomUUID().toString();
+        String first=bot.processUserMessage(session,"Tim viec React remote duoi 20 trieu",111L).getMessageText();
+        assertTrue(first.contains("1 việc đang mở") && first.contains("18.000.000"),first);
+        assertTrue(first.contains(db.queryForObject("SELECT title FROM job WHERE id=?",String.class,ids.getFirst())));
+        assertTrue(first.contains("](/jobs/"+ids.getFirst()+")"));
+        assertEquals(1,first.lines().filter(line->line.startsWith("• [")).count());
+        assertNull(db.queryForObject("SELECT user_id FROM chat_conversations WHERE session_id=?", Long.class,session));
+        String follow=bot.processUserMessage(session,"Còn Vue thì sao?",null).getMessageText();
+        assertTrue(follow.contains("Vue.js") && follow.contains("REMOTE") && follow.contains("20 triệu"),follow);
+        String separate=bot.processUserMessage("separate-chat","Tìm việc Vue",null).getMessageText();
+        assertFalse(separate.contains("20 triệu"));
+        var count=bot.processUserMessage(session,"Có bao nhiêu việc làm yêu cầu React?",null);
+        assertTrue(count.getMessageText().contains("2 việc đang mở"),count.getMessageText());
+        assertTrue(bot.processUserMessage(session,"Tìm việc React trên 10 triệu",null).getMessageText().startsWith("Chưa tìm thấy"));
+        assertTrue(bot.processUserMessage(session,"Tìm việc React từ 10 triệu",null).getMessageText().contains("2 việc đang mở"));
+        for(String question:List.of("Ngành nghề nào đang hot?","Những kỹ năng nào đang hot?","Tìm freelancer React")) {
+            String reply=bot.processUserMessage(session,question,null).getMessageText();
+            assertTrue(reply.contains("•") && !reply.contains("không xác định"),reply);
+        }
+        assertTrue(bot.processUserMessage(session,"Việc phù hợp với hồ sơ của tôi",111L)
+                .getMessageText().contains("đăng nhập"));
+    }
+
+    @Test
+    @org.springframework.transaction.annotation.Transactional
+    void chatbotAdviceStaysLocalWithoutGeminiAndKeepsJobLookups(
+            @Autowired com.backend.service.ChatbotService bot,
+            @Autowired com.backend.service.chatbot.ChatIntentAdvisor advisor,
+            @Autowired org.springframework.jdbc.core.JdbcTemplate db) {
+        assertFalse(advisor.enabled());
+        String session="advice-local";
+        String pricing="Mình nên tính giá thiết kế một logo theo giờ hay trọn gói?";
+        var response=bot.processUserMessage(session,pricing,null);
+        assertTrue(response.getMessageText().contains("trọn gói"));
+        assertTrue(response.getMessageText().contains("theo giờ"));
+        assertNull(response.getDetectedIntent());
+        assertEquals(0,db.queryForObject("SELECT COUNT(*) FROM chat_training_phrases WHERE phrase_text=?",Integer.class,pricing));
+        var letter=bot.processUserMessage(session,"Viết giúp tôi lời giới thiệu ứng tuyển dự án ReactJS",null);
+        assertTrue(letter.getMessageText().contains("Chào anh/chị"));
+        var lookup=bot.processUserMessage(session,"Tìm việc Java và Python",null);
+        assertEquals("job_by_skills",lookup.getDetectedIntent().getIntentName());
+        assertEquals(6,db.queryForObject("""
+                SELECT COUNT(*) FROM chatbot_messages m JOIN chat_conversations c ON c.id=m.conversation_id
+                WHERE c.session_id=?
+                """,Integer.class,session));
+    }
+
+    @Test
+    @org.springframework.transaction.annotation.Transactional
+    void chatbotLinksToRealJobsAndRanksMultipleMatchesFirst(
+            @Autowired com.backend.service.ChatbotService bot,
+            @Autowired org.springframework.jdbc.core.JdbcTemplate db) {
+        var ids = db.queryForList("""
+                SELECT j.id FROM job j JOIN client c ON c.id=j.client_id
+                JOIN users u ON u.id=c.user_id JOIN account a ON a.id=u.account_id
+                WHERE a.status='ACTIVE' AND NOT EXISTS (
+                    SELECT 1 FROM job_skill js JOIN skill s ON s.id=js.skill_id
+                    WHERE js.job_id=j.id AND s.skill_name IN ('Java','Python'))
+                ORDER BY j.id LIMIT 2
+                """, Long.class);
+        assertEquals(2,ids.size());
+        db.update("UPDATE job SET status='CLOSED'");
+        for (long id:ids) {
+            db.update("UPDATE job SET status='OPEN', end_date=DATE_ADD(NOW(),INTERVAL 2 DAY) WHERE id=?",id);
+            db.update("INSERT INTO job_skill (job_id,skill_id) SELECT ?,id FROM skill WHERE skill_name='Java'",id);
+        }
+        db.update("UPDATE job SET title=?, code=NULL, created_at='2024-01-01' WHERE id=?",
+                "API [Java]\nPython",ids.getFirst());
+        db.update("INSERT INTO job_skill (job_id,skill_id) SELECT ?,id FROM skill WHERE skill_name='Python'",ids.getFirst());
+        String answer = bot.processUserMessage(UUID.randomUUID().toString(),
+                "Tôi biết Java, Python, tìm việc làm gì được?",null).getMessageText();
+        assertTrue(answer.contains("2 việc đang mở") && answer.contains("Java hoặc Python"),answer);
+        var lines = answer.lines().filter(line->line.startsWith("• [")).toList();
+        assertEquals(2,lines.size());
+        assertTrue(lines.getFirst().startsWith("• [API \\[Java\\] Python](/jobs/"+ids.getFirst()+")"));
+        assertTrue(lines.getFirst().endsWith(" · Java, Python"));
+        assertTrue(lines.getLast().contains("](/jobs/"+ids.getLast()+")"));
+        assertTrue(lines.getLast().endsWith(" · Java"));
+    }
+
+    @Test
+    @org.springframework.transaction.annotation.Transactional
+    void chatbotShowsAll23JobsWithoutRepeatsAndResetsOnNewSearch(
+            @Autowired com.backend.service.ChatbotService bot,
+            @Autowired org.springframework.jdbc.core.JdbcTemplate db) {
+        var ids = db.queryForList("""
+                SELECT j.id FROM job j JOIN client c ON c.id=j.client_id
+                JOIN users u ON u.id=c.user_id JOIN account a ON a.id=u.account_id
+                WHERE a.status='ACTIVE' ORDER BY j.id LIMIT 23
+                """,Long.class);
+        assertEquals(23,ids.size());
+        db.update("UPDATE job SET status='CLOSED'");
+        for (long id : ids) {
+            db.update("UPDATE job SET status='OPEN',end_date=DATE_ADD(NOW(),INTERVAL 1 DAY) WHERE id=?",id);
+            db.update("INSERT INTO job_skill(job_id,skill_id) SELECT ?,id FROM skill WHERE skill_name='Python'",id);
+        }
+        String session=UUID.randomUUID().toString();
+        String search="Với kỹ năng Java, Python thì tôi có thể làm công việc gì?";
+        String next="thêm 3 công việc khác";
+        var seen=new HashSet<Long>();
+        var link=java.util.regex.Pattern.compile("\\]\\(/jobs/(\\d+)\\)");
+        for (int page=0; page<8; page++) {
+            String reply=bot.processUserMessage(session,page==0?search:page==1?next:"xem thêm",null).getMessageText();
+            assertTrue(reply.contains("Java hoặc Python"),reply);
+            if (page==0) assertTrue(reply.contains("23 việc đang mở"),reply);
+            var matches=link.matcher(reply);
+            int size=0;
+            while (matches.find()) {
+                assertTrue(seen.add(Long.valueOf(matches.group(1))),"Lặp tin ở lượt "+page);
+                size++;
+            }
+            assertEquals(page==7?2:3,size,reply);
+            assertTrue(reply.contains(page==7?"đã xem hết":"Còn "+(23-seen.size())+" tin"),reply);
+        }
+        assertEquals(Set.copyOf(ids),seen);
+        assertTrue(bot.processUserMessage(session,next,null).getMessageText().contains("đã xem hết"));
+        assertTrue(bot.processUserMessage("another-search",next,null).getMessageText().contains("chưa có danh sách"));
+        assertTrue(bot.processUserMessage(session,search,null).getMessageText().contains("Còn 20 tin"));
+        // Hỏi từng tin đủ lâu để phải đọc vượt qua lô lịch sử gần nhất.
+        for (int i=1;i<=11;i++) {
+            String one=bot.processUserMessage(session,"Thêm 1 việc nữa",null).getMessageText();
+            assertTrue(one.contains("Còn "+(20-i)+" tin"),one);
+        }
+        bot.processUserMessage(session,"Quên mật khẩu",null);
+        assertTrue(bot.processUserMessage(session,next,null).getMessageText().contains("chưa có danh sách"));
+    }
+
+    @Test
+    @org.springframework.transaction.annotation.Transactional
+    void chatbotPublicResponseAndLearningPolicy(
+            @Autowired com.backend.service.ChatbotService bot,
+            @Autowired org.springframework.jdbc.core.JdbcTemplate db) throws Exception {
+        var mvc = org.springframework.test.web.servlet.setup.MockMvcBuilders.webAppContextSetup(webContext)
+                .addFilters(securityFilters).build();
+        var request=org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/api/chatbot/message")
+                .contentType("application/json").content("""
+                {"sessionId":"public-sample","message":"Xin chao","userId":42}
+                """);
+        var result=mvc.perform(request).andReturn().getResponse();
+        assertEquals(200,result.getStatus());
+        var json=result.getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+        assertTrue(json.contains("greeting") && !json.contains("queryTemplate") && !json.contains("SELECT "),json);
+        assertEquals(400,mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                .post("/api/chatbot/message").contentType("application/json").content("{}"))
+                .andReturn().getResponse().getStatus());
+        assertFalse(bot.getSuggestedIntents().isEmpty());
+        bot.updateSettings(Map.of("enableLearning",false,"maxResponses",2));
+        assertEquals(false,bot.getSettings().get("enableLearning"));
+        String q="Có chương trình cố vấn học tập không nhỉ";
+        bot.processUserMessage("learn-tmp",q,null);
+        assertEquals(0,db.queryForObject("SELECT COUNT(*) FROM chat_training_phrases WHERE phrase_text=?",Integer.class,q));
+        bot.updateSettings(Map.of("enableLearning",true));
+        bot.processUserMessage("learn-tmp",q,null);
+        bot.processUserMessage("learn-tmp",q,null);
+        assertEquals(2,db.queryForObject("SELECT frequency FROM chat_training_phrases WHERE phrase_text=?",Integer.class,q));
+        assertTrue(bot.getUnprocessedQueries(5).stream().anyMatch(p->q.equals(p.getPhraseText())));
+        String privateText = "Thông tin riêng sample@example.invalid";
+        bot.processUserMessage("private-test",privateText,null);
+        assertEquals(0,db.queryForObject("SELECT COUNT(*) FROM chat_training_phrases WHERE phrase_text=?",Integer.class,privateText));
+        assertEquals("[Đã ẩn thông tin riêng tư]",db.queryForObject("""
+                SELECT m.message_text FROM chatbot_messages m JOIN chat_conversations c ON c.id=m.conversation_id
+                WHERE c.session_id='private-test' AND m.is_from_bot=FALSE
+                """,String.class));
+    }
+
+    @Test
+    @org.springframework.transaction.annotation.Transactional
+    void chatbotUsesOnlySignedInProfile(@Autowired com.backend.service.ChatbotService bot,
+                                        @Autowired org.springframework.jdbc.core.JdbcTemplate db) {
+        var profile = db.queryForMap("""
+                SELECT u.id, a.email, s.skill_name FROM users u JOIN account a ON a.id=u.account_id
+                JOIN freelancer f ON f.user_id=u.id JOIN freelancer_skill fs ON fs.freelancer_id=f.id
+                JOIN skill s ON s.id=fs.skill_id WHERE a.status='ACTIVE' ORDER BY u.id,s.skill_name LIMIT 1
+                """);
+        long owner = ((Number)profile.get("id")).longValue();
+        var session = UUID.randomUUID().toString();
+        String question = "Việc phù hợp với hồ sơ của tôi";
+        assertTrue(bot.processUserMessage(session,question,owner).getMessageText().contains("đăng nhập"));
+        var jwt = org.springframework.security.oauth2.jwt.Jwt.withTokenValue("test")
+                .header("alg","none").subject((String)profile.get("email")).build();
+        var auth = new org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken(jwt,List.of());
+        var security = org.springframework.security.core.context.SecurityContextHolder.getContext();
+        var previous = security.getAuthentication();
+        try {
+            security.setAuthentication(auth);
+            var reply = bot.processUserMessage(session,question,owner+1).getMessageText();
+            assertTrue(reply.contains((String)profile.get("skill_name")));
+            assertEquals(owner,db.queryForObject("SELECT user_id FROM chat_conversations WHERE session_id=? AND user_id IS NOT NULL",
+                    Long.class,session));
+        } finally {
+            security.setAuthentication(previous);
+        }
+    }
+
+    @Test
+    void chatbotRoutesExamplesAndPublicSuggestions(@Autowired com.backend.service.chatbot.ChatKnowledge store) {
+        var data = store.snapshot();
+        assertEquals(18, data.topics().size());
+        assertEquals(104, data.topics().values().stream().mapToInt(t -> t.examples().size()).sum());
+        List<String> missed = new ArrayList<>();
+        for (var topic : data.topics().values()) {
+            for (String example : topic.examples()) {
+                String question = example.replace("{skills}", "Java, Python")
+                        .replace("{skill}", "React").replace("{category}", "Web Development");
+                var found = com.backend.service.chatbot.ChatMatcher.classify(question, data.dictionary().parse(question), data, null);
+                if (!found.name().equals(topic.name())) missed.add(topic.name()+" => "+found.name()+" "+question);
+            }
+            assertTrue(store.questions(topic.id()).size()<=5);
+        }
+        assertTrue(missed.isEmpty(),missed.toString());
     }
 
     @Test

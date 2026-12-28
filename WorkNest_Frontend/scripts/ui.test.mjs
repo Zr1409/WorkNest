@@ -4,6 +4,30 @@ import { filterLedger, NO_FILTER, isValidTopUp, MAX_TOPUP } from '../src/lib/wal
 import { notificationTarget } from '../src/lib/notificationTarget.ts';
 import { rememberReturnTo, takeReturnTo } from '../src/lib/returnTo.ts';
 import { checkFaceRegistered } from '../src/lib/faceService.ts';
+import { parseChatbotReply, parseJobLine } from '../src/lib/chatbotReply.ts';
+
+test('chatbot keeps the job ID separate from its public code and shows the matching skills', () => {
+  const intro = 'Mình tìm thấy 2 việc đang mở phù hợp với Java hoặc Python.';
+  const first = '• [API \\[Java\\] Python](/jobs/45) · JOB-2026-000001 · 13.000.000–20.000.000 đ · REMOTE · Java, Python';
+  const second = '• [Thiết kế báo cáo](/jobs/80) · #80 · 150.000 đ/giờ · HYBRID – TP.HCM';
+  const blocks = parseChatbotReply([intro, first, second].join('\n'));
+  assert.equal(blocks[0], intro);
+  assert.deepEqual(blocks[1], {
+    path: '/jobs/45', title: 'API [Java] Python', code: 'JOB-2026-000001',
+    price: '13.000.000–20.000.000 đ', mode: 'REMOTE', location: '', skills: ['Java', 'Python'],
+  });
+  assert.equal(blocks[2].location, 'TP.HCM');
+  assert.equal(blocks[2].price, '150.000 đ/giờ');
+  assert.deepEqual(blocks[2].skills, []);
+});
+
+test('chatbot only links to local numeric job paths and preserves other replies as text', () => {
+  for (const url of ['https://example.com', '//example.com', '/jobs/0', '/jobs/1?x', '/jobs/1/../2', '/admin']) {
+    assert.equal(parseJobLine('• [Title](' + url + ') · #1 · 100 đ · REMOTE'), null);
+  }
+  const reply = 'Tìm thấy 1 việc.\n• JOB-2026-000057 · Công việc · REMOTE\n\nHãy hỏi thêm nhé.';
+  assert.deepEqual(parseChatbotReply(reply), [reply]);
+});
 
 test('face lookup distinguishes enrollment from verification only on confirmed success', async t => {
   const origin = 'http://localhost:5000';

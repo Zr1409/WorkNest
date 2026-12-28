@@ -3129,6 +3129,18 @@ export interface TranslationType {
   "cb.intentNamePlaceholder": string;
   "cb.intentDescPlaceholder": string;
   "cb.sqlPlaceholder": string;
+  "cb.lookup.template": string;
+  "cb.lookup.static": string;
+  "cb.lookup.job_by_skills": string;
+  "cb.lookup.job_count_by_skill": string;
+  "cb.lookup.job_count_by_category": string;
+  "cb.lookup.trending_skills": string;
+  "cb.lookup.popular_categories": string;
+  "cb.lookup.freelancer_lookup": string;
+  "cb.lookup.profile_jobs": string;
+  "cb.lookup.choose": string;
+  "cb.lookup.hint": string;
+  "cb.lookup.tooFast": string;
   "cb.deleteIntent.title": string;
   "cb.deleteIntent.desc": string;
   "adm.imagePreview": string;

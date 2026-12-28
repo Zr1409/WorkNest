@@ -309,24 +309,35 @@
   background: hsl(var(--primary));
 }
 
-.chatbot-suggestions-scroll {
-  scrollbar-width: none;
+.chatbot-window {
+  container: chatbot / size;
 }
 
-.chatbot-suggestions-scroll::-webkit-scrollbar {
-  display: none;
+@container chatbot (max-height: 600px) {
+  .chatbot-composer {
+    flex-direction: row;
+    align-items: center;
+    gap: 4px;
+    padding: 6px !important;
+  }
+  .chatbot-composer > button {
+    width: 40px;
+    height: 44px;
+    justify-content: center;
+  }
+  .chatbot-composer > button > span {
+    display: none;
+  }
+  .chatbot-heading {
+    padding-block: 4px !important;
+  }
 }
 
-.chatbot-messages-scroll [data-orientation="vertical"] {
-  width: 10px;
-  border: 1px solid hsl(var(--border));
-  border-radius: 9999px;
-  background: hsl(var(--muted));
-}
-
-.chatbot-messages-scroll [data-orientation="vertical"] > div {
-  border-radius: 9999px;
-  background: hsl(var(--primary) / 0.6);
+.chatbot-scroll {
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  scrollbar-color: hsl(var(--primary) / 0.4) transparent;
 }
 
 * {

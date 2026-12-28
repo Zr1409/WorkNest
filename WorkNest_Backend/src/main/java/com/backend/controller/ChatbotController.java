@@ -13,6 +13,8 @@ import com.backend.entity.child.chatbot.ChatTrainingPhrase;
 import com.backend.repository.ChatIntentRepository;
 import com.backend.repository.ChatResponseRepository;
 import com.backend.service.ChatbotService;
+import com.backend.service.ChatbotGuard;
+import org.springframework.http.ResponseEntity;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
@@ -57,6 +59,12 @@ public class ChatbotController {
                 .message("Message processed successfully")
                 .status(HttpStatus.OK.value())
                 .build();
+    }
+
+    @ExceptionHandler(ChatbotGuard.Busy.class)
+    public ResponseEntity<ResponseObject<Void>> busy() {
+        return ResponseEntity.status(429).header("Retry-After", "60").body(
+                ResponseObject.<Void>builder().status(429).message("Bạn gửi quá nhanh. Vui lòng chờ một phút.").build());
     }
 
     /**

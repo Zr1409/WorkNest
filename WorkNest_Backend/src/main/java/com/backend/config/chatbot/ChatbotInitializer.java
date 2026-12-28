@@ -117,27 +117,11 @@ public class ChatbotInitializer {
         }
 
         ChatResponse response = new ChatResponse();
-        response.setResponseText("Với kỹ năng {{skills}}, hiện có {{job_count}} công việc phù hợp. Các công việc phổ biến nhất là: {{title SEPARATOR '}}. Bạn có thể vào mục Quản lý công việc => Công việc để có thể tìm kiếm từ khóa và xem chi tiết hơn.\n" +
-                "\n");
+        response.setResponseText("{{summary}}.\n{{results}}");
         response.setDisplayOrder(0);
         response.setIntent(intent);
         response.setRequiresDbQuery(true);
-        response.setQueryTemplate(
-                "SELECT '{{skills}}' as skills, " +
-                        "COUNT(DISTINCT j.id) as job_count, " +
-                        "(SELECT GROUP_CONCAT(DISTINCT j.title SEPARATOR ', ') " +
-                        " FROM job j " +
-                        " JOIN job_skill js ON j.id = js.job_id " +
-                        " JOIN skill s ON js.skill_id = s.id " +
-                        " WHERE " +
-                        " LOWER(s.skill_name) LIKE LOWER('%{{skills}}%') " +
-                        " LIMIT 3) as popular_jobs " +
-                        "FROM job j " +
-                        "JOIN job_skill js ON j.id = js.job_id " +
-                        "JOIN skill s ON js.skill_id = s.id " +
-                        "WHERE " +
-                        "LOWER(s.skill_name) LIKE LOWER('%{{skills}}%')"
-        );
+        response.setQueryTemplate("job_by_skills");
         chatResponseRepository.save(response);
 
         // Fallback response (giữ nguyên)
@@ -180,22 +164,11 @@ public class ChatbotInitializer {
 
         // Response with database query
         ChatResponse response = new ChatResponse();
-        response.setResponseText("Hiện tại có {{job_count}} công việc yêu cầu kỹ năng {{skill}}. Một số công việc tiêu biểu là: {{title SEPARATOR '}}.");
+        response.setResponseText("{{summary}}.\n{{results}}");
         response.setDisplayOrder(0);
         response.setIntent(intent);
         response.setRequiresDbQuery(true);
-        response.setQueryTemplate(
-                "SELECT " +
-                        "s.skill_name as skill, " +
-                        "COUNT(DISTINCT j.id) as job_count, " +
-                        "SUBSTRING_INDEX(GROUP_CONCAT(DISTINCT j.title SEPARATOR ', '), ', ', 3) as sample_jobs " +
-                        "FROM job j " +
-                        "JOIN job_skill js ON j.id = js.job_id " +
-                        "JOIN skill s ON js.skill_id = s.id " +
-                        "WHERE LOWER(s.skill_name) LIKE LOWER('%{{skill}}%') " +
-                        "GROUP BY s.skill_name " +
-                        "LIMIT 1"
-        );
+        response.setQueryTemplate("job_count_by_skill");
         chatResponseRepository.save(response);
         ChatResponse fallbackResponse = new ChatResponse();
         fallbackResponse.setResponseText("Hiện tại tôi không tìm thấy công việc nào cho kỹ năng {{skill}} trong cơ sở dữ liệu. Tuy nhiên, đây là một kỹ năng có tiềm năng và bạn có thể thử tìm kiếm với từ khóa tương tự hoặc xem các kỹ năng đang hot nhất hiện nay.");
@@ -233,40 +206,13 @@ public class ChatbotInitializer {
             chatTrainingPhraseRepository.save(trainingPhrase);
         }
 
-        // Response with database query - Sử dụng subqueries thay vì CTE cho tương thích với MySQL 5.x
+        // Tra cứu theo mẫu cố định trong ChatCatalog.
         ChatResponse response = new ChatResponse();
-        response.setResponseText("Dựa trên dữ liệu của chúng tôi, những kỹ năng đang hot nhất hiện nay là: {{GROUP_CONCAT(skill_name ORDER BY job_count DESC SEPARATOR '}}. Trong đó, {{top_skills}} đang được yêu cầu trong nhiều công việc nhất với {{(SELECT skill_name}} công việc hiện có.\n" +
-                "\n");
+        response.setResponseText("{{summary}}.\n{{results}}");
         response.setDisplayOrder(0);
         response.setIntent(intent);
         response.setRequiresDbQuery(true);
-        response.setQueryTemplate(
-                "SELECT " +
-                        "GROUP_CONCAT(skill_name ORDER BY job_count DESC SEPARATOR ', ') AS top_skills, " +
-                        "(SELECT skill_name FROM " +
-                        "    (SELECT s.skill_name, COUNT(js.job_id) as job_count " +
-                        "     FROM skill s " +
-                        "     JOIN job_skill js ON s.id = js.skill_id " +
-                        "     GROUP BY s.skill_name " +
-                        "     ORDER BY job_count DESC " +
-                        "     LIMIT 1) AS top_single" +
-                        ") AS top_skill, " +
-                        "(SELECT job_count FROM " +
-                        "    (SELECT s.skill_name, COUNT(js.job_id) as job_count " +
-                        "     FROM skill s " +
-                        "     JOIN job_skill js ON s.id = js.skill_id " +
-                        "     GROUP BY s.skill_name " +
-                        "     ORDER BY job_count DESC " +
-                        "     LIMIT 1) AS top_count" +
-                        ") AS job_count " +
-                        "FROM " +
-                        "    (SELECT s.skill_name, COUNT(js.job_id) as job_count " +
-                        "     FROM skill s " +
-                        "     JOIN job_skill js ON s.id = js.skill_id " +
-                        "     GROUP BY s.skill_name " +
-                        "     ORDER BY job_count DESC " +
-                        "     LIMIT 5) AS skill_data"
-        );
+        response.setQueryTemplate("trending_skills");
         chatResponseRepository.save(response);
     }
 
@@ -298,40 +244,13 @@ public class ChatbotInitializer {
             chatTrainingPhraseRepository.save(trainingPhrase);
         }
 
-        // Response with database query - Sử dụng subqueries thay vì CTE cho tương thích với MySQL 5.x
+        // Tra cứu theo mẫu cố định trong ChatCatalog.
         ChatResponse response = new ChatResponse();
-        response.setResponseText("Những ngành nghề đang hot nhất trên nền tảng của chúng tôi là: {{GROUP_CONCAT(category_title ORDER BY job_count DESC SEPARATOR '}}. Đặc biệt, ngành {{top_categories}} đang dẫn đầu với {{(SELECT category_title}} công việc hiện có.");
+        response.setResponseText("{{summary}}.\n{{results}}");
         response.setDisplayOrder(0);
         response.setIntent(intent);
         response.setRequiresDbQuery(true);
-        response.setQueryTemplate(
-                "SELECT GROUP_CONCAT(category_title ORDER BY job_count DESC SEPARATOR ', ') AS top_categories, " +
-                        "(SELECT category_title FROM " +
-                        "    (SELECT c.category_title, COUNT(j.id) as job_count " +
-                        "     FROM category c " +
-                        "     JOIN job j ON c.id = j.category_id " +
-                        "     WHERE j.status = 'POSTED' " +
-                        "     GROUP BY c.category_title " +
-                        "     ORDER BY job_count DESC " +
-                        "     LIMIT 1) AS top_single) AS top_category, " +
-                        "(SELECT job_count FROM " +
-                        "    (SELECT c.category_title, COUNT(j.id) as job_count " +
-                        "     FROM category c " +
-                        "     JOIN job j ON c.id = j.category_id " +
-                        "     WHERE j.status = 'POSTED' " +
-                        "     GROUP BY c.category_title " +
-                        "     ORDER BY job_count DESC " +
-                        "     LIMIT 1) AS top_count) AS job_count " +
-                        "FROM " +
-                        "    (SELECT c.category_title, COUNT(j.id) as job_count " +
-                        "     FROM category c " +
-                        "     JOIN job j ON c.id = j.category_id " +
-                        "     WHERE j.status = 'POSTED' " +
-                        "     GROUP BY c.category_title " +
-                        "     ORDER BY job_count DESC " +
-                        "     LIMIT 5) AS cat_data;"
-        );
-
+        response.setQueryTemplate("popular_categories");
         chatResponseRepository.save(response);
     }
 
@@ -365,21 +284,11 @@ public class ChatbotInitializer {
 
         // Response with database query
         ChatResponse response = new ChatResponse();
-        response.setResponseText("Hiện tại có {{job_count}} công việc trong danh mục {{category}}. Một số công việc tiêu biểu là: {{title SEPARATOR '}}.");
+        response.setResponseText("{{summary}}.\n{{results}}");
         response.setDisplayOrder(0);
         response.setIntent(intent);
         response.setRequiresDbQuery(true);
-        response.setQueryTemplate(
-                "SELECT " +
-                        "c.category_title AS category, " +
-                        "COUNT(j.id) AS job_count, " +
-                        "SUBSTRING_INDEX(GROUP_CONCAT(DISTINCT j.title SEPARATOR ', '), ', ', 3) AS sample_jobs " +
-                        "FROM job j " +
-                        "JOIN category c ON j.category_id = c.id " +
-                        "WHERE LOWER(c.category_title) LIKE LOWER('%{{category}}%') " +
-                        "GROUP BY c.category_title " +
-                        "LIMIT 1"
-        );
+        response.setQueryTemplate("job_count_by_category");
         chatResponseRepository.save(response);
 
         // Fallback response

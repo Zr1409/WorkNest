@@ -1,5 +1,8 @@
-import { Bot as HeaderIcon } from "lucide-react";
+import { v4 as uuidv4 } from "uuid";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
+import { ChatbotReply } from "@/components/ChatbotReply";
+import { ChatbotTrainingBadge } from "@/components/admin/ChatbotTrainingBadge";
+import { AdminChatbotStats } from "@/hooks/useAdminChatbotStats";
 import React, { useState, useEffect } from "react";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import {
@@ -66,7 +69,6 @@ import chatbotService, {
   ChatResponse,
   ChatTrainingPhrase,
   UnprocessedQuery,
-  ChatbotStats,
   IntentDTO,
   ResponseDTO,
   ProcessQueryDTO,
@@ -74,11 +76,37 @@ import chatbotService, {
 import { useLanguage } from "@/contexts/LanguageContext";
 import { tr } from "@/lib/i18n";
 
+const lookupTemplates = [
+  "job_by_skills", "job_count_by_skill", "job_count_by_category",
+  "trending_skills", "popular_categories", "freelancer_lookup", "profile_jobs",
+] as const;
+
+function LookupSelector({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+  const { t } = useLanguage();
+  return (
+    <div className="space-y-2">
+      <Label>{t("cb.lookup.template")}</Label>
+      <Select value={value || "static"} onValueChange={(v) => onChange(v === "static" ? "" : v)}>
+        <SelectTrigger aria-label={t("cb.lookup.template")}><SelectValue /></SelectTrigger>
+        <SelectContent>
+          <SelectItem value="static">{t("cb.lookup.static")}</SelectItem>
+          {lookupTemplates.map((id) => (
+            <SelectItem key={id} value={id}>{t(`cb.lookup.${id}`)}</SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+      {value && <p className="text-sm text-muted-foreground">
+        {t("cb.lookup.hint")}
+      </p>}
+    </div>
+  );
+}
+
 const ChatbotManagement: React.FC = () => {
   const { t } = useLanguage();
   const [activeTab, setActiveTab] = useState("test");
   const [chatMessage, setChatMessage] = useState("");
-  const [sessionId, setSessionId] = useState(`session-${Date.now()}`);
+  const [sessionId, setSessionId] = useState<string>(() => uuidv4());
   const [chatHistory, setChatHistory] = useState<
     Array<{
       message: string;
@@ -113,7 +141,7 @@ const ChatbotManagement: React.FC = () => {
     queryTemplate: "",
   });
 
-  const [stats, setStats] = useState<ChatbotStats | null>(null);
+  const { stats, refresh } = React.useContext(AdminChatbotStats);
 
   const [intentDialogOpen, setIntentDialogOpen] = useState(false);
   const [responseDialogOpen, setResponseDialogOpen] = useState(false);
@@ -136,9 +164,23 @@ const ChatbotManagement: React.FC = () => {
 
   useEffect(() => {
     fetchIntents();
-    fetchUnprocessedQueries();
-    fetchStatistics();
   }, []);
+
+  useEffect(() => {
+    if (activeTab !== "training") return;
+    const controller = new AbortController();
+    chatbotService.getUnprocessedQueries(20, controller.signal)
+      .then(data => {
+        if (!controller.signal.aborted) setUnprocessedQueries(data);
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) notification.error({
+          message: tr("common.error"),
+          description: tr("cb.err.fetchQueries"),
+        });
+      });
+    return () => controller.abort();
+  }, [activeTab, stats]);
 
   const fetchIntents = async () => {
     try {
@@ -153,29 +195,14 @@ const ChatbotManagement: React.FC = () => {
     }
   };
 
-  const fetchUnprocessedQueries = async () => {
-    try {
-      const data = await chatbotService.getUnprocessedQueries(20);
-      setUnprocessedQueries(data);
-    } catch (error) {
-      notification.error({
-        message: tr("common.error"),
-        description: tr("cb.err.fetchQueries"),
-      });
-      console.error(error);
-    }
-  };
-
   const fetchStatistics = async () => {
     try {
-      const data = await chatbotService.getStatistics();
-      setStats(data);
-    } catch (error) {
+      await refresh();
+    } catch {
       notification.error({
         message: tr("common.error"),
         description: tr("cb.err.fetchStats"),
       });
-      console.error(error);
     }
   };
 
@@ -196,7 +223,7 @@ const ChatbotManagement: React.FC = () => {
   };
 
   const sendMessage = async () => {
-    if (!chatMessage.trim()) return;
+    if (loading || !chatMessage.trim() || chatMessage.length > 500) return;
     setChatHistory((prev) => [...prev, { message: chatMessage, isBot: false }]);
     setLoading(true);
 
@@ -205,6 +232,7 @@ const ChatbotManagement: React.FC = () => {
         sessionId,
         chatMessage
       );
+      if (!response.detectedIntentName) void fetchStatistics();
       setChatHistory((prev) => [
         ...prev,
         {
@@ -235,7 +263,7 @@ const ChatbotManagement: React.FC = () => {
 
   const resetChat = () => {
     setChatHistory([]);
-    setSessionId(`session-${Date.now()}`);
+    setSessionId(uuidv4());
   };
   const handleAddIntent = async () => {
     try {
@@ -389,9 +417,9 @@ const ChatbotManagement: React.FC = () => {
         queryId: selectedQuery.id,
         intentName:
           processingData.intentName === "new_intent"
-            ? newIntentName
+            ? newIntentName.trim()
             : processingData.intentName,
-        text: processingData.text,
+        responseText: processingData.intentName === "new_intent" ? processingData.responseText?.trim() : undefined,
         requiresDbQuery: processingData.requiresDbQuery,
         queryTemplate: processingData.queryTemplate,
       };
@@ -401,7 +429,8 @@ const ChatbotManagement: React.FC = () => {
         message: t("common.success"),
         description: t("cb.ok.queryProcessed"),
       });
-      fetchUnprocessedQueries();
+      setUnprocessedQueries(current => current.filter(item => item.id !== selectedQuery.id));
+      void fetchStatistics();
       fetchIntents();
       setSelectedQuery(null);
       resetProcessingData();
@@ -440,7 +469,7 @@ const ChatbotManagement: React.FC = () => {
     setProcessingData({
       queryId: 0,
       intentName: "",
-      text: "",
+      responseText: "",
       requiresDbQuery: false,
       queryTemplate: "",
     });
@@ -452,7 +481,7 @@ const ChatbotManagement: React.FC = () => {
 
   return (
     <div className="space-y-4">
-      <AdminPageHeader title={t("cb.title")} lead="admin.lead.chatbot" icon={HeaderIcon}>
+      <AdminPageHeader title={t("cb.title")} lead="admin.lead.chatbot">
         <Button className="border-primary-300" onClick={() => fetchStatistics()} variant="outline" size="sm">
           <RefreshCw className="h-4 w-4 mr-2" />
           {t("cb.reload")}
@@ -465,9 +494,10 @@ const ChatbotManagement: React.FC = () => {
             <MessageSquare className="h-4 w-4 mr-2" />
             {t("cb.tab.test")}
           </TabsTrigger>
-          <TabsTrigger value="training">
-            <PlusCircle className="h-4 w-4 mr-2" />
-            {t("cb.tab.train")}
+          <TabsTrigger value="training" className="min-w-0 gap-1.5 px-2">
+            <PlusCircle className="hidden h-4 w-4 shrink-0 sm:block" />
+            <span className="truncate">{t("cb.tab.train")}</span>
+            <ChatbotTrainingBadge placement="tab" />
           </TabsTrigger>
           <TabsTrigger value="intents">
             <Settings className="h-4 w-4 mr-2" />
@@ -509,7 +539,9 @@ const ChatbotManagement: React.FC = () => {
                               : "bg-primary text-primary-foreground"
                               }`}
                           >
-                            <p>{chat.message}</p>
+                            {chat.isBot
+                              ? <ChatbotReply text={chat.message} />
+                              : <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">{chat.message}</p>}
                             {chat.isBot && chat.intent && (
                               <div className="mt-1 text-xs">
                                 <span className="opacity-70">
@@ -525,6 +557,7 @@ const ChatbotManagement: React.FC = () => {
                   <div className="flex space-x-2">
                     <Input
                       value={chatMessage}
+                      maxLength={500}
                       onChange={(e) => setChatMessage(e.target.value)}
                       aria-label={t("cb.typeMessageLabel")} placeholder={t("cb.typeMessage")}
                       onKeyDown={(e) => e.key === "Enter" && sendMessage()}
@@ -596,9 +629,13 @@ const ChatbotManagement: React.FC = () => {
                                 size="sm"
                                 onClick={() => {
                                   setSelectedQuery(query);
+                                  setNewIntentName("");
                                   setProcessingData({
-                                    ...processingData,
                                     queryId: query.id,
+                                    intentName: "",
+                                    responseText: "",
+                                    requiresDbQuery: false,
+                                    queryTemplate: "",
                                   });
                                 }}
                               >
@@ -616,7 +653,7 @@ const ChatbotManagement: React.FC = () => {
                     className="border-primary-300"
                     variant="outline"
                     size="sm"
-                    onClick={() => fetchUnprocessedQueries()}
+                    onClick={() => fetchStatistics()}
                   >
                     <RefreshCw className="h-4 w-4 mr-2" />
                     {t("cb.reload")}
@@ -691,6 +728,15 @@ const ChatbotManagement: React.FC = () => {
                                 }
                                 placeholder={t("cb.newIntentNamePlaceholder")}
                               />
+                              <Label htmlFor="newTopicResponse">{t("cb.responseText")}</Label>
+                              <Textarea
+                                id="newTopicResponse"
+                                value={processingData.responseText ?? ""}
+                                onChange={(e) => setProcessingData({
+                                  ...processingData, responseText: e.target.value,
+                                })}
+                                placeholder={t("cb.responseTextPlaceholder")}
+                              />
                             </div>
                           )}
                         </>
@@ -707,8 +753,9 @@ const ChatbotManagement: React.FC = () => {
                         onClick={handleProcessQuery}
                         disabled={
                           processingLoading ||
+                          !processingData.intentName ||
                           (processingData.intentName === "new_intent" &&
-                            !newIntentName.trim())
+                            (!newIntentName.trim() || !processingData.responseText?.trim()))
                         }
                       >
                         {processingLoading ? (
@@ -866,14 +913,9 @@ const ChatbotManagement: React.FC = () => {
                                 <div className="flex justify-between items-start">
                                   <div className="space-y-1 flex-1">
                                     <p>{response.text}</p>
-                                    {/* {response.requiresDbQuery && (
-                                                                            <div className="mt-2">
-                                                                                <Badge>DB Query</Badge>
-                                                                                <pre className="mt-1 text-xs bg-muted p-2 rounded overflow-x-auto">
-                                                                                    {response.queryTemplate}
-                                                                                </pre>
-                                                                            </div>
-                                                                        )} */}
+                                    {response.requiresDbQuery && (
+                                      <Badge>{t(`cb.lookup.${lookupTemplates.find(id => id === response.queryTemplate) ?? "choose"}`)}</Badge>
+                                    )}
                                   </div>
                                   <div className="flex space-x-1 ml-2">
                                     <Button
@@ -882,7 +924,7 @@ const ChatbotManagement: React.FC = () => {
                                       onClick={() => {
                                         setSelectedResponse(response);
                                         setEditResponse({
-                                          text: response.text,
+                                          text: response.text ?? response.responseText ?? "",
                                           requiresDbQuery:
                                             response.requiresDbQuery,
                                           queryTemplate:
@@ -1139,30 +1181,12 @@ const ChatbotManagement: React.FC = () => {
                 {t("cb.addResponse")}
               </Button>
             </div>
-            <div className="space-y-2">
-              {/* <div className="flex items-center space-x-2 ">
-                <Checkbox
-                  id="newRequiresDbQuery"
-                  checked={newIntent.requiresDbQuery}
-                  onCheckedChange={(checked) =>
-                    setNewIntent({
-                      ...newIntent,
-                      requiresDbQuery: checked as boolean,
-                    })
-                  }
-                />
-                <Label htmlFor="newRequiresDbQuery">{t("cb.dbQuery")}</Label>
-              </div> */}
-              {newIntent.requiresDbQuery && (
-                <Textarea
-                  value={newIntent.dbQuery}
-                  onChange={(e) =>
-                    setNewIntent({ ...newIntent, dbQuery: e.target.value })
-                  }
-                  placeholder={t("cb.sqlPlaceholder")}
-                />
-              )}
-            </div>
+            <LookupSelector
+              value={newIntent.requiresDbQuery ? newIntent.dbQuery : ""}
+              onChange={(value) => setNewIntent({
+                ...newIntent, requiresDbQuery: !!value, dbQuery: value,
+              })}
+            />
           </div>
           <DialogFooter className="sm:justify-between">
             <Button
@@ -1358,36 +1382,12 @@ const ChatbotManagement: React.FC = () => {
                 rows={4}
               />
             </div>
-            {/* <div className="flex items-center space-x-2">
-              <Checkbox
-                id="addRequiresDbQuery"
-                checked={editResponse.requiresDbQuery}
-                onCheckedChange={(checked) =>
-                  setEditResponse({
-                    ...editResponse,
-                    requiresDbQuery: checked as boolean,
-                  })
-                }
-              />
-              <Label htmlFor="addRequiresDbQuery">{t("cb.dbQuery")}</Label>
-            </div> */}
-            {editResponse.requiresDbQuery && (
-              <div className="space-y-2">
-                <Label htmlFor="queryTemplate">SQL Query Template</Label>
-                <Textarea
-                  id="queryTemplate"
-                  value={editResponse.queryTemplate}
-                  onChange={(e) =>
-                    setEditResponse({
-                      ...editResponse,
-                      queryTemplate: e.target.value,
-                    })
-                  }
-                  placeholder={t("cb.sqlPlaceholder")}
-                  rows={4}
-                />
-              </div>
-            )}
+            <LookupSelector
+              value={editResponse.requiresDbQuery ? editResponse.queryTemplate : ""}
+              onChange={(value) => setEditResponse({
+                ...editResponse, requiresDbQuery: !!value, queryTemplate: value,
+              })}
+            />
           </div>
           <DialogFooter>
             <Button
@@ -1439,36 +1439,12 @@ const ChatbotManagement: React.FC = () => {
                 rows={4}
               />
             </div>
-            {/* <div className="flex items-center space-x-2">
-              <Checkbox
-                id="editRequiresDbQuery"
-                checked={editResponse.requiresDbQuery}
-                onCheckedChange={(checked) =>
-                  setEditResponse({
-                    ...editResponse,
-                    requiresDbQuery: checked as boolean,
-                  })
-                }
-              />
-              <Label htmlFor="editRequiresDbQuery">{t("cb.dbQuery")}</Label>
-            </div> */}
-            {editResponse.requiresDbQuery && (
-              <div className="space-y-2">
-                <Label htmlFor="editQueryTemplate">SQL Query Template</Label>
-                <Textarea
-                  id="editQueryTemplate"
-                  value={editResponse.queryTemplate}
-                  onChange={(e) =>
-                    setEditResponse({
-                      ...editResponse,
-                      queryTemplate: e.target.value,
-                    })
-                  }
-                  placeholder={t("cb.sqlPlaceholder")}
-                  rows={4}
-                />
-              </div>
-            )}
+            <LookupSelector
+              value={editResponse.requiresDbQuery ? editResponse.queryTemplate : ""}
+              onChange={(value) => setEditResponse({
+                ...editResponse, requiresDbQuery: !!value, queryTemplate: value,
+              })}
+            />
           </div>
           <DialogFooter>
             <Button

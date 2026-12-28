@@ -38,12 +38,12 @@ public class DemoDataSeeder implements InitializingBean {
 
     static final String SCRIPT = "db/demo/demo_data.sql";
 
-    /** Bảng do V2 (dữ liệu tham chiếu) quản lý: không thuộc demo, không dời ngày. */
+    /** Bảng tham chiếu và cấu hình do Flyway quản lý, không dời ngày theo demo. */
     static final Set<String> REFERENCE_TABLES = Set.of(
             "category", "category_translations", "skill", "skill_translations",
             "voucher_packages", "voucher_package_translations", "degree", "major", "school",
             "employer_brands", "employer_brand_images", "sample_media",
-            "chat_intents", "chat_responses", "chat_training_phrases", "text_translations",
+            "chat_intents", "chat_responses", "chat_training_phrases", "chatbot_settings", "text_translations",
             "flyway_schema_history");
 
     private final DataSource dataSource;

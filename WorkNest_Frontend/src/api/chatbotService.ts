@@ -151,9 +151,9 @@ const chatbotService = {
         return response.data;
     },
 
-    getUnprocessedQueries: async (limit: number = 10): Promise<UnprocessedQuery[]> => {
+    getUnprocessedQueries: async (limit: number = 10, signal?: AbortSignal): Promise<UnprocessedQuery[]> => {
         const response = await api.get('/chatbot/training/unprocessed', {
-            params: { limit }
+            params: { limit }, signal
         });
         return response.data || [];
     },
@@ -168,8 +168,8 @@ const chatbotService = {
         return response.data || [];
     },
 
-    getStatistics: async (): Promise<ChatbotStats> => {
-        const response = await api.get('/chatbot/statistics');
+    getStatistics: async (signal?: AbortSignal): Promise<ChatbotStats> => {
+        const response = await api.get('/chatbot/statistics', { signal });
         return response.data;
     },
 

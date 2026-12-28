@@ -21,4 +21,7 @@ public interface ChatConversationRepository extends JpaRepository<ChatConversati
     Double getAverageSatisfactionRating();
 
     List<ChatConversation> findByStartedAtBetween(LocalDateTime start, LocalDateTime end);
+
+    java.util.Optional<ChatConversation> findFirstBySessionIdAndUserIsNullOrderByIdDesc(String sessionId);
+    java.util.Optional<ChatConversation> findFirstBySessionIdAndUserIdOrderByIdDesc(String sessionId, Long userId);
 }

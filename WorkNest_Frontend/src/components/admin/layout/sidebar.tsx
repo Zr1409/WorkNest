@@ -29,6 +29,7 @@ import {
   TooltipTrigger,
 } from '@/components/ui/tooltip';
 import { Button } from '@/components/ui/button';
+import { ChatbotTrainingBadge } from '@/components/admin/ChatbotTrainingBadge';
 import { useAuth } from '@/contexts/AuthContext';
 import { useLanguage } from '@/contexts/LanguageContext';
 import type { TranslationType } from '@/locales/types';
@@ -305,6 +306,7 @@ export function Sidebar({
                             )}
                             <item.icon className="h-4 w-4" />
                             <span className="sr-only">{t(item.title as TKey)}</span>
+                            {item.href === '/chatbot' && <ChatbotTrainingBadge placement="collapsed" />}
                           </Link>
                         </TooltipTrigger>
                         <TooltipContent side="right">
@@ -339,6 +341,7 @@ export function Sidebar({
                         )}
                       />
                       <span className="truncate">{t(item.title as TKey)}</span>
+                      {item.href === '/chatbot' && <ChatbotTrainingBadge placement="sidebar" />}
                     </Link>
                   );
                 })}

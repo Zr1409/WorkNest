@@ -22,4 +22,7 @@ public interface ChatTrainingPhraseRepository extends JpaRepository<ChatTraining
 
     @Query("SELECT p FROM ChatTrainingPhrase p WHERE p.isProcessed = false ORDER BY p.frequency DESC LIMIT :limit")
     List<ChatTrainingPhrase> findTopUnprocessedPhrases(@Param("limit") int limit);
+
+    Optional<ChatTrainingPhrase> findFirstByPhraseTextAndIsProcessedFalseOrderByIdAsc(String phraseText);
+    long countByIsProcessedFalse();
 }
