@@ -2,7 +2,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { useEffect, useRef, useState } from "react";
 import { takeReturnTo } from "@/lib/returnTo";
-import { checkFaceRegistered } from "@/lib/faceService";
+import { checkFaceRegistered, FACE_LOOKUP_TIMEOUT_MS } from "@/lib/faceService";
 import { useNavigate } from "react-router-dom";
 import Webcam from "react-webcam";
 import { notification } from "antd";
@@ -40,13 +40,13 @@ const FaceVerification = () => {
   useEffect(() => {
     let active = true;
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 8000);
+    const timeout = setTimeout(() => controller.abort(), FACE_LOOKUP_TIMEOUT_MS);
     async function checkRegistration() {
-      if (!email) {
-        setErrorMessage(tRef.current("face.userNotFound"));
-        return;
-      }
       try {
+        if (!email) {
+          setErrorMessage(tRef.current("face.userNotFound"));
+          return;
+        }
         const registered = await checkFaceRegistered(config.current.PY_URL, email, controller.signal);
         if (!active) return;
         if (!registered) {

@@ -20,6 +20,29 @@ test('face lookup distinguishes enrollment from verification only on confirmed s
   }
 });
 
+test('face lookup retries a gateway failure once within the same request deadline', async t => {
+  const signal = new AbortController().signal;
+  const fetch = t.mock.method(globalThis, 'fetch', async () => Response.json({ success: true, registered: true }));
+  fetch.mock.mockImplementationOnce(async () => new Response(null, { status: 502 }));
+  assert.equal(await checkFaceRegistered('http://localhost:5000', 'demo@example.invalid', signal), true);
+  assert.equal(fetch.mock.callCount(), 2);
+  for (const call of fetch.mock.calls) assert.equal(call.arguments[1].signal, signal);
+});
+
+test('a persistent gateway failure or cancelled lookup never authorizes login', async t => {
+  const controller = new AbortController();
+  const fetch = t.mock.method(globalThis, 'fetch', async () => new Response(null, { status: 504 }));
+  const lookup = () => checkFaceRegistered('http://localhost:5000', 'demo@example.invalid', controller.signal);
+  await assert.rejects(lookup(), /504/);
+  assert.equal(fetch.mock.callCount(), 2);
+  fetch.mock.mockImplementation(async () => {
+    controller.abort();
+    return new Response(null, { status: 502 });
+  });
+  await assert.rejects(lookup(), /502/);
+  assert.equal(fetch.mock.callCount(), 3);
+});
+
 test('an unavailable or invalid face lookup cannot continue login or enrollment', async t => {
   const fetch = t.mock.method(globalThis, 'fetch');
   for (const response of [
