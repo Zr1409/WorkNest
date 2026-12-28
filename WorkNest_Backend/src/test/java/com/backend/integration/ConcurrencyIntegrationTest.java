@@ -64,6 +64,21 @@ class ConcurrencyIntegrationTest {
         DemoDataAssertions.verify(new org.springframework.jdbc.core.JdbcTemplate(dataSource));
     }
 
+    @Test
+    @org.springframework.transaction.annotation.Transactional
+    void expiryOnlyClosesOpenJobsAndIsIdempotent(@Autowired org.springframework.jdbc.core.JdbcTemplate jdbc) {
+        jdbc.update("""
+                UPDATE job SET status = CASE id WHEN 1 THEN 'BANNED' WHEN 2 THEN 'DRAFT' ELSE 'OPEN' END,
+                       end_date = CASE id WHEN 4 THEN '2001-01-02' ELSE '2001-01-01' END
+                WHERE id IN (1,2,3,4)
+                """);
+        Date cutoff = java.sql.Timestamp.valueOf("2001-01-01 12:00:00");
+        assertEquals(1, jobRepository.closeExpiredOpenJobs(cutoff));
+        assertEquals(0, jobRepository.closeExpiredOpenJobs(cutoff));
+        assertEquals(List.of("BANNED", "DRAFT", "CLOSED", "OPEN"),
+                jdbc.queryForList("SELECT status FROM job WHERE id IN (1,2,3,4) ORDER BY id", String.class));
+    }
+
     @org.springframework.test.context.bean.override.mockito.MockitoBean
     org.springframework.mail.javamail.JavaMailSender mailSender;
 

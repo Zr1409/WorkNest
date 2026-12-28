@@ -4,6 +4,7 @@ import com.backend.entity.child.job.Category;
 import com.backend.entity.child.job.Job;
 import com.backend.enums.StatusAccount;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import com.backend.enums.StatusJob;
@@ -44,7 +45,12 @@ public interface JobRepository extends JpaRepository<Job, Long> {
                                                @Param("bannedStatus") StatusAccount bannedStatus);
 
 
-    List<Job> findByEndDateLessThanEqualAndStatusNot(Date endDate, StatusJob status);
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("""
+            UPDATE Job j SET j.status = com.backend.enums.StatusJob.CLOSED, j.updatedAt = :now
+            WHERE j.status = com.backend.enums.StatusJob.OPEN AND j.endDate <= :now
+            """)
+    int closeExpiredOpenJobs(@Param("now") Date now);
 
     @Query("SELECT j FROM Job j ORDER BY j.createdAt DESC")
     List<Job> findAllByOrderByCreatedAtDesc();
