@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<settings xmlns="http://maven.apache.org/SETTINGS/1.2.0">
+    <!-- Ưu tiên bản sao Maven Central trên Google Cloud cho các bản phát hành
+         còn thiếu. Giữ Central mặc định để dùng lại cache và dự phòng. -->
+    <profiles>
+        <profile>
+            <id>docker-build</id>
+            <repositories>
+                <repository>
+                    <id>google-maven-central</id>
+                    <url>https://maven-central.storage-download.googleapis.com/maven2/</url>
+                    <releases><checksumPolicy>fail</checksumPolicy></releases>
+                    <snapshots><enabled>false</enabled></snapshots>
+                </repository>
+            </repositories>
+        </profile>
+    </profiles>
+    <activeProfiles>
+        <activeProfile>docker-build</activeProfile>
+    </activeProfiles>
+</settings>

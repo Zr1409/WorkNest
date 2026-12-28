@@ -8,8 +8,13 @@ WORKDIR /src
 COPY pom.xml .
 # Tải dependency trước để tận dụng cache layer khi chỉ sửa mã nguồn
 RUN mvn -B -q dependency:go-offline
+# go-offline bỏ sót hai thư viện chỉ khai báo trong annotationProcessorPaths.
+# Tải trước khi COPY src để các lần sửa mã nguồn dùng lại cache này.
+COPY docker/maven-settings.xml ./maven-settings.xml
+RUN mvn -B -ntp -s maven-settings.xml dependency:get '-Dartifact=org.mapstruct:mapstruct-processor:${mapstruct.version}' \
+    && mvn -B -ntp -s maven-settings.xml dependency:get '-Dartifact=org.projectlombok:lombok-mapstruct-binding:${lombok-mapstruct-binding.version}'
 COPY src ./src
-RUN mvn -B -q -DskipTests package && cp target/*.jar /src/app.jar
+RUN mvn -B -ntp -s maven-settings.xml -DskipTests package && cp target/*.jar /src/app.jar
 
 # ---------- runtime ----------
 FROM eclipse-temurin:21-jre
