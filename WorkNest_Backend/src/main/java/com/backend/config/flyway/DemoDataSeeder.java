@@ -44,7 +44,7 @@ public class DemoDataSeeder implements InitializingBean {
             "voucher_packages", "voucher_package_translations", "degree", "major", "school",
             "employer_brands", "employer_brand_images", "sample_media",
             "chat_intents", "chat_responses", "chat_training_phrases", "chatbot_settings", "text_translations",
-            "flyway_schema_history");
+            "guide_articles", "guide_content", "flyway_schema_history");
 
     private final DataSource dataSource;
     private final boolean enabled;

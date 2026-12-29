@@ -89,6 +89,7 @@ public class SecurityConfig {
             "/api/v1/clients/active",       // trang danh sách khách hàng (ẩn email khi chưa đăng nhập)
             "/api/v1/clients/*/detail",     // hồ sơ khách hàng công khai (ẩn email khi chưa đăng nhập)
             "/api/v1/employer-directory",
+            "/api/v1/guides", "/api/v1/guides/*",
             "/api/v1/community/summary", "/api/v1/community/comments", // chỉ đọc; ghi cần đăng nhập
             "/api/v1/community/posts", "/api/v1/community/posts/*",   // đọc bài đăng; đăng/sửa/xóa cần đăng nhập
             "/api/chatbot/suggestions",
@@ -98,6 +99,7 @@ public class SecurityConfig {
 
     /** Chỉ quản trị viên (mọi phương thức). */
     private static final String[] ADMIN_ANY = {
+            "/api/v1/admin/guides", "/api/v1/admin/guides/**",
             "/api/v1/account/admin", "/api/v1/account/admin/**",
             "/api/v1/account/get-all",
             "/api/v1/jobs/admin", "/api/v1/jobs/admin/**",

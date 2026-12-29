@@ -10,6 +10,7 @@ import com.backend.dto.response.community.CommunityResponse.Summary;
 import com.backend.exception.BadRequestException;
 import com.backend.exception.NotFoundException;
 import com.backend.repository.CommunityRepository;
+import com.backend.repository.GuideRepository;
 import com.backend.service.CurrentUserService.CurrentUser;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.Authentication;
@@ -37,12 +38,11 @@ public class CommunityService {
     static final int MAX_IMAGE_URL = 1000;
     static final int MAX_POSTS_PER_10_MINUTES = 5;
     static final int MAX_PAGE = 50;
-    // Cẩm nang nằm trong mã frontend (config/guides.ts) nên liệt kê slug tại đây
-    private static final Set<String> GUIDES = Set.of("gui-ho-so-ung-tuyen", "mo-ta-du-an", "nghiem-thu-theo-moc");
     private static final Pattern POST = Pattern.compile("(job|profile|post):([1-9][0-9]{0,17})|guide:([a-z0-9-]{1,60})");
     private static final Pattern AUTHOR = Pattern.compile("(company|person):([1-9][0-9]{0,17})|worknest");
 
     private final CommunityRepository repository;
+    private final GuideRepository guides;
     private final CurrentUserService currentUserService;
 
     public Summary summary(List<String> requested) {
@@ -89,6 +89,7 @@ public class CommunityService {
 
     public List<Comment> comments(String target) {
         if (target == null || !POST.matcher(target).matches()) throw new BadRequestException("community.badTarget");
+        if (target.startsWith("guide:")) requirePost(target);
         CurrentUser me = signedIn();
         return repository.comments(target, userIdOf(me), me != null && currentUserService.isAdmin(me));
     }
@@ -118,7 +119,7 @@ public class CommunityService {
         if (!m.matches()) throw new BadRequestException("community.badTarget");
         boolean found = m.group(1) != null
                 ? repository.exists(m.group(1), Long.valueOf(m.group(2)))
-                : GUIDES.contains(m.group(3));
+                : guides.isPublished(m.group(3));
         if (!found) throw new NotFoundException("community.notFound");
     }
 

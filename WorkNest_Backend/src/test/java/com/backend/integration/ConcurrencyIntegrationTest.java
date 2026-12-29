@@ -1,6 +1,9 @@
 package com.backend.integration;
 
 import com.backend.config.vnpay.ConfigVnPay;
+import com.backend.dto.GuideDto;
+import com.backend.service.GuideService;
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 import com.backend.dto.request.account.client.SoldPackageDTORequest;
 import com.backend.dto.request.job.CreateJobDTORequest;
 import com.backend.dto.request.job.ViewJobDTORequest;
@@ -58,6 +61,50 @@ import static org.junit.jupiter.api.Assertions.*;
 class ConcurrencyIntegrationTest {
 
     private static final int THREADS = 6;
+
+    @Test
+    @org.springframework.transaction.annotation.Transactional
+    void guidesArePublishedInOrderAndRetainLinks(@Autowired GuideService guides) throws Exception {
+        var mvc = org.springframework.test.web.servlet.setup.MockMvcBuilders.webAppContextSetup(webContext)
+                .addFilters(securityFilters).build();
+        var initial = guides.published("vi", 3);
+        assertEquals(3, initial.size());
+        assertEquals("gui-ho-so-ung-tuyen", initial.getFirst().slug());
+        assertEquals(5, guides.editor(initial.getFirst().slug()).translations().size());
+        assertNotEquals(initial.getFirst().title(), guides.article(initial.getFirst().slug(), "en").title());
+        assertEquals(200, mvc.perform(MockMvcRequestBuilders.get("/api/v1/guides?limit=3"))
+                .andReturn().getResponse().getStatus());
+        for (var req : List.of(MockMvcRequestBuilders.get("/api/v1/admin/guides"),
+                MockMvcRequestBuilders.get("/api/v1/admin/guides/mo-ta-du-an"),
+                MockMvcRequestBuilders.post("/api/v1/admin/guides"),
+                MockMvcRequestBuilders.put("/api/v1/admin/guides/mo-ta-du-an"))) {
+            assertEquals(401, mvc.perform(req).andReturn().getResponse().getStatus());
+        }
+
+        var vi = new GuideDto.Content("Đề xuất dự án", "Giới thiệu",
+                List.of(new GuideDto.Section("Phần đầu", "Đoạn một\nĐoạn hai")));
+        var translations = Map.of("vi", vi);
+        String slug = guides.create(new GuideDto.Edit("all", "guideApply", false, null, translations));
+        assertTrue(slug.matches("de-xuat-du-an-[a-f0-9]{12}"));
+        assertTrue(guides.adminList().stream().anyMatch(g -> slug.equals(g.slug()) && g.publishedAt() == null));
+        assertEquals(initial, guides.published("vi", null));
+        assertEquals(404, mvc.perform(MockMvcRequestBuilders.get("/api/v1/guides/" + slug))
+                .andReturn().getResponse().getStatus());
+        var publish = new GuideDto.Edit("freelancer", "guideScope", true, 0, translations);
+        guides.update(slug, publish);
+        var latest = guides.published("en", 3);
+        assertEquals(3, latest.size());
+        assertEquals(slug, latest.getFirst().slug());
+        assertEquals(vi.title(), latest.getFirst().title());
+        assertEquals(List.of("Phần đầu"), latest.getFirst().headings());
+        assertEquals(vi.sections(), guides.article(slug, "vi").sections());
+        guides.update(slug, new GuideDto.Edit("all", "guideApply", true, 1, translations));
+        assertEquals(latest.getFirst().publishedAt(), guides.article(slug, "vi").publishedAt());
+        guides.update(slug, new GuideDto.Edit("all", "guideApply", false, 2, translations));
+        assertEquals(initial, guides.published("vi", 3));
+        assertThrows(org.springframework.orm.ObjectOptimisticLockingFailureException.class,
+                () -> guides.update(slug, publish));
+    }
 
     // Check the original seed before the concurrency tests change jobs, wallets and applications.
     @org.junit.jupiter.api.BeforeAll

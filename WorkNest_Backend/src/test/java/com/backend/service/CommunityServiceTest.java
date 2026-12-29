@@ -24,6 +24,7 @@ import static org.mockito.Mockito.*;
 class CommunityServiceTest {
 
     @Mock private CommunityRepository repository;
+    @Mock private com.backend.repository.GuideRepository guides;
     @Mock private CurrentUserService currentUserService;
     @InjectMocks private CommunityService service;
 
@@ -47,6 +48,16 @@ class CommunityServiceTest {
         signIn();
         assertThrows(NotFoundException.class, () -> service.like("job:999", true));
         assertThrows(NotFoundException.class, () -> service.like("guide:khong-co", true));
+    }
+
+    @Test
+    void onlyPublishedGuidesAcceptInteractions() {
+        signIn();
+        when(guides.isPublished("bai-viet-moi")).thenReturn(true, false);
+        service.like("guide:bai-viet-moi", true);
+        verify(repository).like(7L, "guide:bai-viet-moi");
+        assertThrows(NotFoundException.class, () -> service.addComment("guide:bai-viet-moi", "Test"));
+        assertThrows(NotFoundException.class, () -> service.comments("guide:bai-viet-moi"));
     }
 
     @Test
