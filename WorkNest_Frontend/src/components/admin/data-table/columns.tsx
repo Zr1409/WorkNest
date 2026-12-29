@@ -367,11 +367,6 @@ export const reportColumns: ColumnDef<ReportTableRecord>[] = [
     cell: ({ row }) => row.original.reasonAdmin || "-",
   },
   {
-    accessorKey: "description",
-    header: () => tr("adm.col.details"),
-    cell: ({ row }) => row.original.description || "-",
-  },
-  {
     accessorKey: "status",
     header: () => tr("common.status"),
     cell: ({ row }) => {
@@ -393,23 +388,22 @@ export const reportColumns: ColumnDef<ReportTableRecord>[] = [
           label = tr("adm.report.reported");
       }
 
-      return <Badge variant={variant}>{label}</Badge>;
+      return <Badge variant={variant} className="whitespace-nowrap">{label}</Badge>;
     },
   },
   {
     accessorKey: "createdAt",
     header: () => tr("adm.col.reportedAt"),
-    cell: ({ row }) => {
-      return formatDateTime(row.original.createdAt);
-    },
+    cell: ({ row }) => (
+      <span className="tabular-nums [overflow-wrap:normal]">{formatDateTime(row.original.createdAt)}</span>
+    ),
   },
   {
     accessorKey: "updatedAt",
     header: () => tr("adm.col.resolvedAt"),
-    cell: ({ row }) => {
-      const updatedAt = row.original.updatedAt;
-      return formatDateTime(updatedAt, "-");
-    },
+    cell: ({ row }) => (
+      <span className="tabular-nums [overflow-wrap:normal]">{formatDateTime(row.original.updatedAt, "-")}</span>
+    ),
   },
   {
     id: "actions",

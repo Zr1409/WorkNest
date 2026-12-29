@@ -243,7 +243,7 @@ export function ReportsPage() {
                     </div>
                     <div className="col-span-2">
                       <span className="text-muted-foreground">{t("adm.report.description")}:</span>
-                      <p className="mt-1 font-medium">{selectedReport.description}</p>
+                      <p className="mt-1 whitespace-pre-wrap font-medium [overflow-wrap:anywhere]">{selectedReport.description || "–"}</p>
                     </div>
                     {selectedReport.image && (
                       <div className="col-span-2 space-y-2">
