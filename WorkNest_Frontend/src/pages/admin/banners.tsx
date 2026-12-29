@@ -1,4 +1,3 @@
-import { Images as HeaderIcon } from "lucide-react";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
@@ -235,7 +234,7 @@ export function BannersPage() {
 
   return (
     <div className="space-y-4">
-      <AdminPageHeader title={t("adm.title.banners")} lead="admin.lead.banners" icon={HeaderIcon}>
+      <AdminPageHeader title={t("adm.title.banners")} lead="admin.lead.banners">
         <Dialog open={dialogOpen} onOpenChange={(open) => {
           setDialogOpen(open);
           if (!open) clearFormData();

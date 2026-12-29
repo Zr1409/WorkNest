@@ -1,4 +1,3 @@
-import { GraduationCap as HeaderIcon } from "lucide-react";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { ErrorState } from "@/components/common/ErrorState";
 import { useAdminCatalog } from "@/hooks/useAdminCatalog";
@@ -137,7 +136,7 @@ export function DegreesPage() {
 
   return (
     <div className="space-y-4">
-      <AdminPageHeader title={t("adm.title.degrees")} lead="admin.lead.degrees" icon={HeaderIcon}>
+      <AdminPageHeader title={t("adm.title.degrees")} lead="admin.lead.degrees">
         <Dialog
           open={dialogOpen}
           onOpenChange={(open) => {

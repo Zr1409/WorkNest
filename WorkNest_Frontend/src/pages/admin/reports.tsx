@@ -1,4 +1,3 @@
-import { ShieldAlert as HeaderIcon } from "lucide-react";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { useState, useEffect } from "react";
 import { DataTable } from "@/components/ui/data-table";
@@ -141,7 +140,7 @@ export function ReportsPage() {
 
   return (
     <div className="space-y-4">
-      <AdminPageHeader title={t("adm.title.reports")} lead="admin.lead.reports" icon={HeaderIcon} />
+      <AdminPageHeader title={t("adm.title.reports")} lead="admin.lead.reports" />
 
       <DataTable 
         columns={reportColumns} 

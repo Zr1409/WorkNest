@@ -1,5 +1,4 @@
 import { toast } from "sonner";
-import { Users as HeaderIcon } from "lucide-react";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { DataTable } from "@/components/admin/data-table/data-table";
 import { accountColumns, isLockedStatus } from "@/components/admin/data-table/columns";
@@ -191,7 +190,7 @@ export default function AccountsPage() {
 
   return (
     <div className="space-y-4">
-      <AdminPageHeader title={t("adm.title.accounts")} lead="admin.lead.accounts" icon={HeaderIcon} />
+      <AdminPageHeader title={t("adm.title.accounts")} lead="admin.lead.accounts" />
 
       <div className="grid gap-3 sm:grid-cols-2 lg:flex lg:items-center">
         <div className="flex-1">

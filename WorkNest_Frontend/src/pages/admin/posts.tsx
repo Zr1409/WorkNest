@@ -1,4 +1,3 @@
-import { Briefcase as HeaderIcon } from "lucide-react";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { DataTable } from "@/components/admin/data-table/data-table";
 import { postColumns } from "@/components/admin/data-table/columns";
@@ -117,7 +116,7 @@ export default function PostsPage() {
   );
   return (
     <div className="space-y-4">
-      <AdminPageHeader title={t("adm.title.posts")} lead="admin.lead.posts" icon={HeaderIcon} />
+      <AdminPageHeader title={t("adm.title.posts")} lead="admin.lead.posts" />
 
       {/* Bộ lọc */}
       <div className="flex flex-col md:flex-row gap-4 mb-4">

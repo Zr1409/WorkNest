@@ -1,4 +1,3 @@
-import { UserRound as HeaderIcon } from "lucide-react";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { DataTable } from "@/components/admin/data-table/data-table";
 import { freelancerColumns } from "@/components/admin/data-table/columns";
@@ -88,7 +87,7 @@ export default function FreelancersPage() {
 
   return (
     <div className="space-y-4">
-      <AdminPageHeader title={t("adm.title.freelancers")} lead="admin.lead.freelancers" icon={HeaderIcon} />
+      <AdminPageHeader title={t("adm.title.freelancers")} lead="admin.lead.freelancers" />
 
       <div className="flex gap-4 items-center">
         <div className="flex-1">

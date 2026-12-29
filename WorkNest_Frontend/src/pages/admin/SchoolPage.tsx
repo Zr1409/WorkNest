@@ -1,4 +1,3 @@
-import { School as HeaderIcon } from "lucide-react";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { ErrorState } from "@/components/common/ErrorState";
 import { useAdminCatalog } from "@/hooks/useAdminCatalog";
@@ -142,7 +141,7 @@ export function SchoolsPage() {
 
   return (
     <div className="space-y-4">
-      <AdminPageHeader title={t("adm.title.schools")} lead="admin.lead.schools" icon={HeaderIcon}>
+      <AdminPageHeader title={t("adm.title.schools")} lead="admin.lead.schools">
         <Dialog
           open={dialogOpen}
           onOpenChange={(open) => {

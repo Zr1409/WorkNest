@@ -1,4 +1,3 @@
-import { Building2 as HeaderIcon } from "lucide-react";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { DataTable } from "@/components/admin/data-table/data-table";
 import { employerColumns } from "@/components/admin/data-table/columns";
@@ -78,7 +77,7 @@ export default function EmployersPage() {
 
   return (
     <div className="space-y-4">
-      <AdminPageHeader title={t("adm.title.employers")} lead="admin.lead.employers" icon={HeaderIcon} />
+      <AdminPageHeader title={t("adm.title.employers")} lead="admin.lead.employers" />
       <div className="flex items-center space-x-2">
         <Input
           placeholder={t("emp.search")}

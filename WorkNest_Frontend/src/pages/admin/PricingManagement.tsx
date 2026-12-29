@@ -1,4 +1,3 @@
-import { Package as HeaderIcon } from "lucide-react";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import React, { useState, useEffect } from "react";
 import { Pencil } from "lucide-react";
@@ -157,7 +156,7 @@ export default function PricingManagement() {
 
   return (
     <div className="space-y-6">
-      <AdminPageHeader title={t("adm.title.pricing")} lead="admin.lead.pricing" icon={HeaderIcon} />
+      <AdminPageHeader title={t("adm.title.pricing")} lead="admin.lead.pricing" />
 
       {renderListView()}
 

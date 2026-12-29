@@ -4,7 +4,6 @@ import {
   IconApplicants,
   IconBriefcase,
   IconCompany,
-  IconDashboard,
   IconProfile,
   IconProgress,
   IconWallet,
@@ -78,7 +77,7 @@ export default function DashboardPage() {
 
   return (
     <div className="space-y-10">
-      <AdminPageHeader title={t("admin.dashboardTitle")} lead="admin.lead.dashboard" icon={IconDashboard} />
+      <AdminPageHeader title={t("admin.dashboardTitle")} lead="admin.lead.dashboard" />
 
       <DashboardSection title={t("admin.totals")} block={totals} retry={retryTotals} empty={t("admin.totalsEmpty")}>
         {([{ stats, growth }]) => (
