@@ -16,6 +16,7 @@ import { DemoNotice } from "@/components/common/DemoNotice";
 import { useEmployerDirectory } from "@/hooks/useEmployerDirectory";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { useSavedJobs } from "@/hooks/useSavedJobs";
+import { usePageSidebar } from "@/hooks/usePageSidebar";
 import { formatPrice, formatPriceRange } from "@/lib/currency";
 import {
   clearFilters,
@@ -54,6 +55,7 @@ function readFreelancerId(): number | undefined {
  * API /v1/jobs chưa phân trang nên việc lọc tạm làm ở trình duyệt (xem lib/jobSearch.ts).
  */
 const Jobs = () => {
+  const filtersRef = usePageSidebar();
   const [params, setParams] = useSearchParams();
   const { t, language } = useLanguage();
   const { sampleCompany } = useEmployerDirectory();
@@ -218,7 +220,7 @@ const Jobs = () => {
 
       <div className="container grid grid-cols-[minmax(0,1fr)] gap-8 py-6 lg:grid-cols-[264px_minmax(0,1fr)] lg:py-8">
         <aside aria-label={t("jobs.filters")} className="hidden lg:block">
-          <div className="sticky top-20 max-h-[calc(100dvh-6rem)] overflow-y-auto rounded-2xl border border-border bg-card p-5 shadow-card">
+          <div ref={filtersRef} className="sticky top-20 [--sidebar-top:5rem] rounded-2xl border border-border bg-card p-5 shadow-card">
             <div className="mb-2 flex min-h-[36px] items-center justify-between border-b border-border pb-2.5">
               <div className="flex items-center gap-2">
                 <h2 className="font-display text-base font-semibold text-foreground">{t("jobs.filters")}</h2>

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { usePageSidebar } from '@/hooks/usePageSidebar';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   Award,
@@ -160,6 +161,7 @@ export function Sidebar({
   onNavigate,
 }: SidebarProps) {
   const location = useLocation();
+  const sidebarRef = usePageSidebar();
   const { t } = useLanguage();
   const { logout } = useAuth();
   const navigate = useNavigate();
@@ -179,10 +181,14 @@ export function Sidebar({
 
   return (
     <TooltipProvider delayDuration={150}>
-      <div className="flex h-full flex-col bg-card">
+      <div ref={onNavigate ? undefined : sidebarRef} className={cn(
+        'flex flex-col bg-card',
+        onNavigate ? 'h-full' : 'sticky top-16 min-h-[calc(100dvh-4rem)]'
+      )}>
         <div
           className={cn(
-            'flex-1 overflow-y-auto py-4 space-y-5',
+            'flex-1 py-4 space-y-5',
+            onNavigate && 'overflow-y-auto',
             collapsed ? 'px-2.5' : 'px-3.5'
           )}
         >

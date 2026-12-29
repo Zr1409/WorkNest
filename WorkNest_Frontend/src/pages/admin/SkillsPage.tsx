@@ -220,7 +220,7 @@ export function SkillsPage() {
               const quantityFreelancerSkill = row.getValue("quantityFreelancerSkill");
               const quantityJobSkill = row.getValue("quantityJobSkill");
               return (
-                <div className="flex space-x-2">
+                <div className="flex flex-wrap gap-2">
                   <Button onClick={() => handleEdit(row.original)} variant="outline" className="text-primary-text border-primary-300">
                     {t("adm.edit")}
                   </Button>

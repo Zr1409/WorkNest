@@ -516,7 +516,7 @@ function TopUp({ currentBalance }: { currentBalance?: number }) {
                           />
                         ) : (
                           <>
-                          <div className="mt-5 hidden overflow-x-auto rounded-xl xl:block">
+                          <div className="mt-5 hidden rounded-xl [overflow-wrap:anywhere] xl:block">
                             <table className="w-full text-left text-sm">
                               <thead className="bg-primary-50 text-[13px] font-semibold text-foreground dark:bg-primary/15">
                                 <tr>

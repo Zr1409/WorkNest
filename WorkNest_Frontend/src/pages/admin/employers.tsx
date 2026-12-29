@@ -78,7 +78,7 @@ export default function EmployersPage() {
   return (
     <div className="space-y-4">
       <AdminPageHeader title={t("adm.title.employers")} lead="admin.lead.employers" />
-      <div className="flex items-center space-x-2">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
         <Input
           placeholder={t("emp.search")}
           value={searchTerm}

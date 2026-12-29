@@ -423,7 +423,7 @@ export function BannersPage() {
             cell: ({ row }) => {
               const id = row.getValue("id");
               return (
-                <div className="flex space-x-2">
+                <div className="flex flex-wrap gap-2">
                   <Button
                     onClick={() => handleEdit(row.original)}
                     variant="outline"

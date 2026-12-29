@@ -51,7 +51,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
-import { ScrollArea } from "@/components/ui/scroll-area";
+import { RecordList } from "@/components/ui/record-list";
 import {
   MessageSquare,
   PlusCircle,
@@ -105,6 +105,8 @@ function LookupSelector({ value, onChange }: { value: string; onChange: (value: 
 const ChatbotManagement: React.FC = () => {
   const { t } = useLanguage();
   const [activeTab, setActiveTab] = useState("test");
+  const composer = React.useRef<HTMLDivElement>(null);
+  const intentDetails = React.useRef<HTMLDivElement>(null);
   const [chatMessage, setChatMessage] = useState("");
   const [sessionId, setSessionId] = useState<string>(() => uuidv4());
   const [chatHistory, setChatHistory] = useState<
@@ -161,6 +163,12 @@ const ChatbotManagement: React.FC = () => {
   });
   const [newIntentName, setNewIntentName] = useState<string>("");
   const [processingLoading, setProcessingLoading] = useState(false);
+
+  useEffect(() => {
+    if (chatHistory.length && composer.current?.contains(document.activeElement)) {
+      composer.current.scrollIntoView({ block: "nearest" });
+    }
+  }, [chatHistory.length]);
 
   useEffect(() => {
     fetchIntents();
@@ -476,7 +484,14 @@ const ChatbotManagement: React.FC = () => {
   };
 
   const handleSelectIntent = async (intentId: number) => {
-    await fetchIntentDetails(intentId);
+    if (await fetchIntentDetails(intentId)) {
+      requestAnimationFrame(() => {
+        const panel = intentDetails.current;
+        if (!panel) return;
+        const { top } = panel.getBoundingClientRect();
+        if (top < 64 || top > window.innerHeight - 120) panel.scrollIntoView({ block: "start" });
+      });
+    }
   };
 
   return (
@@ -511,8 +526,8 @@ const ChatbotManagement: React.FC = () => {
 
         {/* Test ChatBot Tab */}
         <TabsContent value="test">
-          <div className="grid grid-cols-1 md:grid-cols-1 gap-6">
-            <Card className="md:col-span-2">
+          <div className="grid grid-cols-1 gap-6">
+            <Card className="min-w-0">
               <CardHeader>
                 <CardTitle>{t("cb.tab.test")}</CardTitle>
                 <CardDescription>
@@ -520,8 +535,8 @@ const ChatbotManagement: React.FC = () => {
                 </CardDescription>
               </CardHeader>
               <CardContent>
-                <div className="flex flex-col h-[500px]">
-                  <div className="flex-1 overflow-y-auto p-4 space-y-4 border rounded-md mb-4">
+                <div className="flex min-h-[min(500px,55dvh)] flex-col">
+                  <div className="mb-4 flex-1 space-y-4 rounded-md border p-4">
                     {chatHistory.length === 0 ? (
                       <div className="text-center text-muted-foreground py-12">
                         <Empty description={t("cb.test.empty")} />
@@ -554,7 +569,7 @@ const ChatbotManagement: React.FC = () => {
                       ))
                     )}
                   </div>
-                  <div className="flex space-x-2">
+                  <div ref={composer} className="flex flex-wrap gap-2 sm:flex-nowrap">
                     <Input
                       value={chatMessage}
                       maxLength={500}
@@ -580,8 +595,8 @@ const ChatbotManagement: React.FC = () => {
         </TabsContent>
         {/* Training Tab */}
         <TabsContent value="training">
-          <div className="grid grid-cols-1 md:grid-cols-1 gap-6">
-            <Card className="md:col-span-2">
+          <div className="grid grid-cols-1 gap-6">
+            <Card className="min-w-0">
               <CardHeader>
                 <CardTitle>{t("cb.unprocessed")}</CardTitle>
                 <CardDescription>
@@ -589,7 +604,7 @@ const ChatbotManagement: React.FC = () => {
                 </CardDescription>
               </CardHeader>
               <CardContent>
-                <div className="border rounded-md overflow-hidden">
+                <RecordList className="rounded-md border">
                   <Table>
                     <TableHeader>
                       <TableRow>
@@ -610,21 +625,21 @@ const ChatbotManagement: React.FC = () => {
                       ) : (
                         unprocessedQueries.map((query) => (
                           <TableRow key={query.id}>
-                            <TableCell className="font-medium max-w-xs truncate">
+                            <TableCell data-label={t("cb.col.content")} className="max-w-xs font-medium">
                               {query.text}
                             </TableCell>
-                            <TableCell>
+                            <TableCell data-label={t("cb.col.frequency")}>
                               <Badge variant="secondary">
                                 {query.frequency}
                               </Badge>
                             </TableCell>
-                            <TableCell>
+                            <TableCell data-label={t("cb.col.user")}>
                               {query.userEmail || "Anonymous"}
                             </TableCell>
-                            <TableCell>
+                            <TableCell data-label={t("adm.col.createdAt")}>
                               {new Date(query.createdAt).toLocaleDateString()}
                             </TableCell>
-                            <TableCell>
+                            <TableCell data-label={t("common.actions")}>
                               <Button
                                 size="sm"
                                 onClick={() => {
@@ -647,7 +662,7 @@ const ChatbotManagement: React.FC = () => {
                       )}
                     </TableBody>
                   </Table>
-                </div>
+                </RecordList>
                 <div className="mt-4 flex justify-between">
                   <Button
                     className="border-primary-300"
@@ -777,9 +792,9 @@ const ChatbotManagement: React.FC = () => {
 
         {/* Intents Management Tab */}
         <TabsContent value="intents">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <Card>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+          <div className="grid grid-cols-1 gap-6 [overflow-wrap:anywhere] md:grid-cols-3">
+            <Card className="min-w-0">
+              <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 space-y-0 pb-2">
                 <CardTitle>{t("cb.intents")}</CardTitle>
                 <Button
                   className="border-primary-300"
@@ -792,47 +807,45 @@ const ChatbotManagement: React.FC = () => {
                 </Button>
               </CardHeader>
               <CardContent>
-                <ScrollArea className="h-[600px] pr-4">
-                  <div className="space-y-2">
-                    {intents.length === 0 ? (
-                      <div className="text-center py-4 text-muted-foreground">
-                        <Empty description={t("cb.noIntents")} />
+                <div className="space-y-2">
+                  {intents.length === 0 ? (
+                    <div className="text-center py-4 text-muted-foreground">
+                      <Empty description={t("cb.noIntents")} />
+                    </div>
+                  ) : (
+                    intents.map((intent) => (
+                      <div
+                        key={intent.id}
+                        className={`p-3 rounded-md cursor-pointer transition-colors ${selectedIntent?.id === intent.id
+                          ? "bg-primary text-primary-foreground"
+                          : "bg-secondary hover:bg-secondary/80"
+                          }`}
+                        onClick={() => handleSelectIntent(intent.id)}
+                      >
+                        <div className="font-medium">{intent.intentName}</div>
+                        {intent.description && (
+                          <div className="text-sm opacity-90">
+                            {intent.description}
+                          </div>
+                        )}
                       </div>
-                    ) : (
-                      intents.map((intent) => (
-                        <div
-                          key={intent.id}
-                          className={`p-3 rounded-md cursor-pointer transition-colors ${selectedIntent?.id === intent.id
-                            ? "bg-primary text-primary-foreground"
-                            : "bg-secondary hover:bg-secondary/80"
-                            }`}
-                          onClick={() => handleSelectIntent(intent.id)}
-                        >
-                          <div className="font-medium">{intent.intentName}</div>
-                          {intent.description && (
-                            <div className="text-sm opacity-90 truncate">
-                              {intent.description}
-                            </div>
-                          )}
-                        </div>
-                      ))
-                    )}
-                  </div>
-                </ScrollArea>
+                    ))
+                  )}
+                </div>
               </CardContent>
             </Card>
 
-            <Card className="md:col-span-2">
+            <Card ref={intentDetails} className="min-w-0 scroll-mt-20 self-start md:col-span-2">
               {selectedIntent ? (
                 <>
-                  <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                    <div>
+                  <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 space-y-0 pb-2">
+                    <div className="min-w-0">
                       <CardTitle>{selectedIntent.intentName}</CardTitle>
                       <CardDescription>
                         {selectedIntent.description}
                       </CardDescription>
                     </div>
-                    <div className="flex space-x-2">
+                    <div className="flex flex-wrap gap-2">
                       <Button
                         className="border-primary-300"
                         variant="outline"
@@ -1017,7 +1030,7 @@ const ChatbotManagement: React.FC = () => {
               </CardContent>
             </Card>
 
-            <Card className="md:col-span-2 xl:col-span-4">
+            <Card className="col-span-full">
               <CardHeader>
                 <CardTitle>{t("cb.topIntents")}</CardTitle>
                 <CardDescription>

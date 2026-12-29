@@ -89,15 +89,15 @@ export default function FreelancersPage() {
     <div className="space-y-4">
       <AdminPageHeader title={t("adm.title.freelancers")} lead="admin.lead.freelancers" />
 
-      <div className="flex gap-4 items-center">
-        <div className="flex-1">
+      <div className="grid gap-3 sm:grid-cols-2 xl:flex xl:items-center">
+        <div className="min-w-0 flex-1 sm:col-span-2">
           <Input
             placeholder={t("fl.search")}
             value={filters.search}
             onChange={(e) =>
               setFilters((prev) => ({ ...prev, search: e.target.value }))
             }
-            className="max-w-sm"
+            className="xl:max-w-sm"
           />
         </div>
         <Select
@@ -106,7 +106,7 @@ export default function FreelancersPage() {
             setFilters((prev) => ({ ...prev, category: value }))
           }
         >
-          <SelectTrigger className="w-[280px]">
+          <SelectTrigger className="min-w-0 w-full xl:w-[280px]">
             <SelectValue placeholder={t("adm.filterCategory")} />
           </SelectTrigger>
           <SelectContent>
@@ -124,7 +124,7 @@ export default function FreelancersPage() {
             setFilters((prev) => ({ ...prev, priceRange: value }))
           }
         >
-          <SelectTrigger className="w-[200px]">
+          <SelectTrigger className="min-w-0 w-full xl:w-[200px]">
             <SelectValue placeholder={t("fl.filterPrice")} />
           </SelectTrigger>
           <SelectContent>

@@ -4,6 +4,7 @@ import { Check, ChevronDown, Crown, Gem, Medal, Tag } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { IconWallet } from "@/components/icons";
 import { Button } from "@/components/ui/button";
+import { RecordList } from "@/components/ui/record-list";
 import { ConfirmDialog } from "@/components/common/ConfirmDialog";
 import { EmptyState } from "@/components/common/EmptyState";
 import { ErrorState } from "@/components/common/ErrorState";
@@ -251,8 +252,8 @@ const Pricing = () => {
             <h2 id="plan-compare" className="text-[22px] font-bold leading-8 text-foreground">
               {t("pricing.compare")}
             </h2>
-            <div className="mt-4 overflow-x-auto rounded-2xl border border-border bg-card shadow-card">
-              <table className="w-full min-w-[640px] text-left text-sm">
+            <RecordList className="mt-4 rounded-2xl border border-border bg-card shadow-card">
+              <table className="w-full text-left text-sm">
                 <thead className="bg-surface-sunken text-[13px] text-muted-foreground">
                   <tr>
                     <th scope="col" className="px-5 py-3.5 font-semibold">{t("pricing.col.plan")}</th>
@@ -269,7 +270,7 @@ const Pricing = () => {
                     const rank = FEATURED_ORDER.indexOf(plan.typePackage) + 1;
                     return (
                       <tr key={plan.id} className={cn("transition-colors hover:bg-primary-50/40", plan.myPackage && "bg-primary-50/60 dark:bg-primary/10")}>
-                        <th scope="row" className="px-5 py-3.5 font-semibold">
+                        <th scope="row" data-label={t("pricing.col.plan")} className="px-5 py-3.5 font-semibold">
                           <span className="flex items-center gap-3">
                             <span className={cn("flex h-8 w-8 shrink-0 items-center justify-center rounded-lg", TIER_TINT[plan.typePackage] ?? "bg-primary-50 text-primary-text")}>
                               <Icon className="h-4 w-4" aria-hidden="true" />
@@ -280,19 +281,19 @@ const Pricing = () => {
                             )}
                           </span>
                         </th>
-                        <td className="px-5 py-3.5 text-right font-semibold tabular-nums">{plan.price ? formatPrice(plan.price) : t("pricing.free")}</td>
-                        <td className="px-5 py-3.5 text-right tabular-nums">{plan.numberPost}</td>
-                        <td className="px-5 py-3.5 text-right tabular-nums text-muted-foreground">
+                        <td data-label={t("pricing.col.price")} className="px-5 py-3.5 text-right font-semibold tabular-nums">{plan.price ? formatPrice(plan.price) : t("pricing.free")}</td>
+                        <td data-label={t("pricing.col.posts")} className="px-5 py-3.5 text-right tabular-nums">{plan.numberPost}</td>
+                        <td data-label={t("pricing.col.perPost")} className="px-5 py-3.5 text-right tabular-nums text-muted-foreground">
                           {plan.price && plan.numberPost > 0 ? formatPrice(Math.round(plan.price / plan.numberPost)) : "—"}
                         </td>
-                        <td className="px-5 py-3.5 text-right tabular-nums">{t("pricing.days").replace("{n}", String(plan.duration))}</td>
-                        <td className="px-5 py-3.5 text-right">{rank > 0 ? t("pricing.rank").replace("{n}", String(rank)) : "—"}</td>
+                        <td data-label={t("pricing.col.days")} className="px-5 py-3.5 text-right tabular-nums">{t("pricing.days").replace("{n}", String(plan.duration))}</td>
+                        <td data-label={t("pricing.col.featured")} className="px-5 py-3.5 text-right">{rank > 0 ? t("pricing.rank").replace("{n}", String(rank)) : "—"}</td>
                       </tr>
                     );
                   })}
                 </tbody>
               </table>
-            </div>
+            </RecordList>
           </section>
         )}
 

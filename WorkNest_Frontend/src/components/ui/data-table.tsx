@@ -37,6 +37,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
+import { RecordList } from '@/components/ui/record-list';
 
 export interface DataTableProps<TData, TValue> {
   columns: ColumnDef<TData, TValue>[];
@@ -93,12 +94,20 @@ export function DataTable<TData, TValue>({
 
   const leafHeaders = table.getLeafHeaders().filter(header => !header.isPlaceholder);
   const headers = new Map(leafHeaders.map(header => [header.column.id, header]));
+  const top = React.useRef<HTMLDivElement>(null);
   const pageIndex = table.getState().pagination.pageIndex;
   const pageCount = Math.max(1, table.getPageCount());
   const totalRows = table.getFilteredRowModel().rows.length;
 
+  function changePage(index: number) {
+    table.setPageIndex(index);
+    if (top.current && top.current.getBoundingClientRect().top < 64) {
+      top.current.scrollIntoView({ block: 'start' });
+    }
+  }
+
   return (
-    <div aria-busy={loading} className="min-w-0 space-y-4">
+    <div ref={top} aria-busy={loading} className="min-w-0 scroll-mt-20 space-y-4">
       {(searchable || toolbarActions) && (
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           {searchable ? (
@@ -119,94 +128,96 @@ export function DataTable<TData, TValue>({
         </div>
       )}
 
-      <div className="flex flex-wrap gap-2 md:hidden">
-        {leafHeaders.filter(h => h.column.getCanSort()).map(h => (
-          <Button type="button" key={h.id} variant={h.column.getIsSorted() ? "secondary" : "outline"}
-            size="sm" onClick={h.column.getToggleSortingHandler()}>
-            {flexRender(h.column.columnDef.header, h.getContext())}
-            {h.column.getIsSorted() === "asc" ? "↑" : h.column.getIsSorted() === "desc" ? "↓" : "↕"}
-          </Button>
-        ))}
-      </div>
-      <div className="[&>div]:md:max-h-[65vh] rounded-lg border border-border bg-card">
-        <Table className="max-md:block">
-          <TableHeader className="sticky top-0 z-10 bg-card max-md:hidden">
-            {table.getHeaderGroups().map((headerGroup) => (
-              <TableRow
-                key={headerGroup.id}
-                className="bg-muted/50 hover:bg-muted/50"
-              >
-                {headerGroup.headers.map((header) => (
-                  <TableHead key={header.id} aria-sort={header.column.getIsSorted() === 'asc' ? 'ascending' : header.column.getIsSorted() === 'desc' ? 'descending' : undefined}>
-                    {header.column.getCanSort() && !header.isPlaceholder ? (
-                      <button type="button" className="inline-flex min-h-11 items-center gap-2 hover:text-primary-text" onClick={header.column.getToggleSortingHandler()}>
-                        {flexRender(header.column.columnDef.header, header.getContext())}
-                        <span aria-hidden>{header.column.getIsSorted() === 'asc' ? '↑' : header.column.getIsSorted() === 'desc' ? '↓' : '↕'}</span>
-                      </button>
-                    ) : null}
-                    {header.isPlaceholder || header.column.getCanSort()
-                      ? null
-                      : flexRender(
-                          header.column.columnDef.header,
-                          header.getContext()
-                        )}
-                  </TableHead>
-                ))}
-              </TableRow>
-            ))}
-          </TableHeader>
-          <TableBody className="max-md:block max-md:bg-background max-md:space-y-3">
-            {loading ? (
-              Array.from({ length: 5 }).map((_, idx) => (
-                <TableRow key={`skeleton-${idx}`} className="h-14 max-md:block max-md:overflow-hidden">
-                  {columns.map((_col, colIdx) => (
-                    <TableCell key={`skeleton-cell-${idx}-${colIdx}`}>
-                      <Skeleton className="h-4 w-full max-w-[160px]" />
-                    </TableCell>
+      <RecordList wide={leafHeaders.length >= 8}>
+        <div className="record-sort mb-3 flex-wrap gap-2">
+          {leafHeaders.filter(h => h.column.getCanSort()).map(h => (
+            <Button type="button" key={h.id} variant={h.column.getIsSorted() ? "secondary" : "outline"}
+              size="sm" onClick={h.column.getToggleSortingHandler()}>
+              {flexRender(h.column.columnDef.header, h.getContext())}
+              {h.column.getIsSorted() === "asc" ? "↑" : h.column.getIsSorted() === "desc" ? "↓" : "↕"}
+            </Button>
+          ))}
+        </div>
+        <div className="rounded-lg border border-border bg-card">
+          <Table className="[&_td]:px-3 [&_th]:px-3">
+            <TableHeader className="sticky top-16 z-10 bg-card">
+              {table.getHeaderGroups().map((headerGroup) => (
+                <TableRow
+                  key={headerGroup.id}
+                  className="bg-muted/50 hover:bg-muted/50"
+                >
+                  {headerGroup.headers.map((header) => (
+                    <TableHead key={header.id} aria-sort={header.column.getIsSorted() === 'asc' ? 'ascending' : header.column.getIsSorted() === 'desc' ? 'descending' : undefined}>
+                      {header.column.getCanSort() && !header.isPlaceholder ? (
+                        <button type="button" className="inline-flex min-h-11 items-center gap-1 py-2 text-left hover:text-primary-text" onClick={header.column.getToggleSortingHandler()}>
+                          {flexRender(header.column.columnDef.header, header.getContext())}
+                          <span aria-hidden>{header.column.getIsSorted() === 'asc' ? '↑' : header.column.getIsSorted() === 'desc' ? '↓' : '↕'}</span>
+                        </button>
+                      ) : null}
+                      {header.isPlaceholder || header.column.getCanSort()
+                        ? null
+                        : flexRender(
+                            header.column.columnDef.header,
+                            header.getContext()
+                          )}
+                    </TableHead>
                   ))}
                 </TableRow>
-              ))
-            ) : table.getRowModel().rows?.length ? (
-              table.getRowModel().rows.map((row) => (
-                <TableRow key={row.id} className="md:h-14 max-md:block max-md:rounded-xl max-md:border max-md:bg-card max-md:p-3">
-                  {row.getVisibleCells().map((cell) => {
-                    const header = headers.get(cell.column.id);
-                    return (
-                    <TableCell key={cell.id} className="max-md:flex max-md:flex-wrap max-md:items-center max-md:px-2 max-md:py-2 max-md:justify-between max-md:gap-2 max-md:whitespace-normal max-md:[overflow-wrap:anywhere] max-md:[&>*]:max-w-full">
-                      <span className="text-xs font-medium text-muted-foreground md:hidden">
-                        {header && flexRender(header.column.columnDef.header, header.getContext())}
-                      </span>
-                      {flexRender(
-                        cell.column.columnDef.cell,
-                        cell.getContext()
-                      )}
-                    </TableCell>
-                  ); })}
-                </TableRow>
-              ))
-            ) : (
-              <TableRow>
-                <TableCell
-                  colSpan={columns.length}
-                  className="h-48 text-center max-md:block"
-                >
-                  <div className="mx-auto flex max-w-sm flex-col items-center justify-center gap-2 py-6">
-                    <div className="flex h-11 w-11 items-center justify-center rounded-md bg-muted text-muted-foreground">
-                      <Inbox className="h-5 w-5" />
+              ))}
+            </TableHeader>
+            <TableBody>
+              {loading ? (
+                Array.from({ length: 5 }).map((_, idx) => (
+                  <TableRow key={`skeleton-${idx}`} className="h-14">
+                    {columns.map((_col, colIdx) => (
+                      <TableCell key={`skeleton-cell-${idx}-${colIdx}`}>
+                        <Skeleton className="h-4 w-full max-w-[160px]" />
+                      </TableCell>
+                    ))}
+                  </TableRow>
+                ))
+              ) : table.getRowModel().rows?.length ? (
+                table.getRowModel().rows.map((row) => (
+                  <TableRow key={row.id} className="h-14">
+                    {row.getVisibleCells().map((cell) => {
+                      const header = headers.get(cell.column.id);
+                      return (
+                      <TableCell key={cell.id}>
+                        <span className="record-label">
+                          {header && flexRender(header.column.columnDef.header, header.getContext())}
+                        </span>
+                        {flexRender(
+                          cell.column.columnDef.cell,
+                          cell.getContext()
+                        )}
+                      </TableCell>
+                    ); })}
+                  </TableRow>
+                ))
+              ) : (
+                <TableRow>
+                  <TableCell
+                    colSpan={columns.length}
+                    className="h-48 text-center"
+                  >
+                    <div className="mx-auto flex max-w-sm flex-col items-center justify-center gap-2 py-6">
+                      <div className="flex h-11 w-11 items-center justify-center rounded-md bg-muted text-muted-foreground">
+                        <Inbox className="h-5 w-5" />
+                      </div>
+                      <p className="font-display text-sm font-semibold text-foreground">
+                        {emptyTitle}
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        {emptyDescription}
+                      </p>
                     </div>
-                    <p className="font-display text-sm font-semibold text-foreground">
-                      {emptyTitle}
-                    </p>
-                    <p className="text-xs text-muted-foreground">
-                      {emptyDescription}
-                    </p>
-                  </div>
-                </TableCell>
-              </TableRow>
-            )}
-          </TableBody>
-        </Table>
-      </div>
+                  </TableCell>
+                </TableRow>
+              )}
+            </TableBody>
+          </Table>
+        </div>
+      </RecordList>
 
       <div className="flex flex-col items-center justify-between gap-3 px-1 sm:flex-row">
         <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
@@ -236,7 +247,7 @@ export function DataTable<TData, TValue>({
           <Button
             variant="outline"
             size="icon"
-            onClick={() => table.setPageIndex(0)}
+            onClick={() => changePage(0)}
             disabled={!table.getCanPreviousPage()}
             aria-label={t('table.first')}
           >
@@ -245,7 +256,7 @@ export function DataTable<TData, TValue>({
           <Button
             variant="outline"
             className="min-h-11" size="sm"
-            onClick={() => table.previousPage()}
+            onClick={() => changePage(pageIndex - 1)}
             disabled={!table.getCanPreviousPage()}
           >
             <ChevronLeft className="h-4 w-4" />
@@ -254,7 +265,7 @@ export function DataTable<TData, TValue>({
           <Button
             variant="outline"
             className="min-h-11" size="sm"
-            onClick={() => table.nextPage()}
+            onClick={() => changePage(pageIndex + 1)}
             disabled={!table.getCanNextPage()}
           >
             {t('table.next')}
@@ -263,7 +274,7 @@ export function DataTable<TData, TValue>({
           <Button
             variant="outline"
             size="icon"
-            onClick={() => table.setPageIndex(table.getPageCount() - 1)}
+            onClick={() => changePage(pageCount - 1)}
             disabled={!table.getCanNextPage()}
             aria-label={t('table.last')}
           >

@@ -155,7 +155,7 @@ export function JobDetailSections({ job }: { job: JobDetailExtraFields }) {
       {ms.length > 0 && (
         <section className="rounded-2xl border border-border bg-card p-6">
           <h2 className="mb-3 text-[22px] font-bold leading-8">{t.milestones}</h2>
-          <div className="overflow-x-auto rounded-lg border border-border bg-card">
+          <div className="rounded-lg border border-border bg-card [overflow-wrap:anywhere]">
             <table className="w-full text-sm">
               <thead className="bg-muted/60 text-left text-[13px] text-muted-foreground">
                 <tr>

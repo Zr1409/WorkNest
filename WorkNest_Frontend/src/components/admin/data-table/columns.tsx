@@ -137,12 +137,16 @@ export const employerColumns = [
   {
     accessorKey: "fromPrice",
     header: () => tr("adm.col.priceFrom"),
-    cell: ({ row }) => row.getValue("fromPrice") ? formatVndExact(row.getValue("fromPrice")) : tr("adm.none"),
+    cell: ({ row }) => row.getValue("fromPrice")
+      ? <span className="whitespace-nowrap tabular-nums">{formatVndExact(row.getValue("fromPrice"))}</span>
+      : tr("adm.none"),
   },
   {
     accessorKey: "toPrice",
     header: () => tr("adm.col.priceTo"),
-    cell: ({ row }) => row.getValue("toPrice") ? formatVndExact(row.getValue("toPrice")) : tr("adm.none"),
+    cell: ({ row }) => row.getValue("toPrice")
+      ? <span className="whitespace-nowrap tabular-nums">{formatVndExact(row.getValue("toPrice"))}</span>
+      : tr("adm.none"),
   },
   {
     accessorKey: "typePrice",
@@ -178,7 +182,7 @@ export const postColumns: ColumnDef<PostTableRecord>[] = [
   {
     accessorKey: "title",
     header: () => tr("adm.col.title"),
-    cell: ({ row }) => <span className="block min-w-[200px] max-w-[320px] font-medium">{row.original.title}</span>,
+    cell: ({ row }) => <span className="block max-w-[320px] font-medium">{row.original.title}</span>,
   },
   {
     accessorKey: "categoryName",

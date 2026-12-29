@@ -4,6 +4,7 @@ import { ChevronRight, Menu, PanelLeftClose, PanelLeftOpen } from 'lucide-react'
 import { IconDashboard } from '@/components/icons';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { useWorkspaceRoute } from '@/hooks/useWorkspaceRoute';
+import { usePageSidebar } from '@/hooks/usePageSidebar';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { isActive, type NavItem } from '@/config/workspaceNav';
 import { cn } from '@/lib/utils';
@@ -93,6 +94,7 @@ function SideLink({
 export function WorkspaceShell({ children }: { children: ReactNode }) {
   const { t } = useLanguage();
   const ctx = useWorkspaceRoute();
+  const sidebarRef = usePageSidebar();
   const [collapsed, setCollapsed] = useState(readCollapsed);
   const [mobileOpen, setMobileOpen] = useState(false);
   if (!ctx) return <>{children}</>;
@@ -126,9 +128,10 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
   return (
     <div className="mx-auto flex w-full max-w-[1440px]">
       <aside
+        ref={sidebarRef}
         aria-label={t('nav.manage')}
         className={cn(
-          'sticky top-16 hidden h-[calc(100dvh-4rem)] shrink-0 flex-col border-r border-border bg-card py-5 transition-[width] duration-200 lg:flex',
+          'sticky top-16 hidden min-h-[calc(100dvh-4rem)] shrink-0 self-start flex-col border-r border-border bg-card py-5 transition-[width] duration-200 lg:flex',
           collapsed ? 'w-[72px] px-3' : 'w-64 px-3'
         )}
       >
@@ -156,7 +159,7 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
           </button>
         </div>
         <TooltipProvider delayDuration={150}>
-          <div className="flex-1 overflow-y-auto overflow-x-hidden [scrollbar-width:thin]">
+          <div className="flex-1">
             <SideLink item={home} active={onHome} label={t('nav.myDashboard')} collapsed={collapsed} />
             {workspace.groups.map((group) => (
               <div key={group.label} className={cn(collapsed ? 'mt-3 border-t border-border pt-3' : 'mt-5')}>

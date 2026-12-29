@@ -196,8 +196,9 @@ export function CategoriesPage() {
 
       {/* Filter Input */}
       <div className="flex items-center py-4">
-        <Label htmlFor="filter" className="mr-2">{t("adm.search")}:</Label>
+        <Label htmlFor="filter" className="mr-2 shrink-0">{t("adm.search")}:</Label>
         <Input
+          id="filter"
           type="search"
           aria-label={t("common.searchPlaceholder")}
           placeholder={t("common.searchPlaceholder")}
@@ -221,7 +222,7 @@ export function CategoriesPage() {
               const quantityFreelancer = row.getValue("quantityFreelancer");
               const quantityJob = row.getValue("quantityJob");
               return (
-                <div className="flex space-x-2">
+                <div className="flex flex-wrap gap-2">
                   <Button onClick={() => handleEdit(row.original)} variant="outline" className="text-primary-text border-primary-300">
                     {t("adm.edit")}
                   </Button>

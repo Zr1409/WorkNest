@@ -4,6 +4,7 @@ import { Pencil } from "lucide-react";
 import { formatCurrency } from "@/lib/utils";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { RecordList } from "@/components/ui/record-list";
 import api from "@/api/axiosConfig";
 import { useLanguage } from "@/contexts/LanguageContext";
 import PackageForm from "./PackageForm";
@@ -107,51 +108,49 @@ export default function PricingManagement() {
   }
 
   const renderListView = () => (
-    <div className="rounded-lg border border-border overflow-hidden">
-      <div className="overflow-x-auto">
-        <table className="w-full text-sm border-collapse">
-          <thead className="text-muted-foreground border border-border">
-            <tr>
-              <th className="px-4 py-3 text-left font-medium">{t("pkg.name")}</th>
-              <th className="px-4 py-3 text-left font-medium">{t("adm.col.price")}</th>
-              <th className="px-4 py-3 text-left font-medium">{t("pkg.duration")}</th>
-              <th className="px-4 py-3 text-left font-medium">{t("pkg.posts")}</th>
-              <th className="px-4 py-3 text-left font-medium">{t("common.actions")}</th>
+    <RecordList className="rounded-lg border border-border">
+      <table className="w-full text-sm border-collapse">
+        <thead className="text-muted-foreground border border-border">
+          <tr>
+            <th className="px-4 py-3 text-left font-medium">{t("pkg.name")}</th>
+            <th className="px-4 py-3 text-left font-medium">{t("adm.col.price")}</th>
+            <th className="px-4 py-3 text-left font-medium">{t("pkg.duration")}</th>
+            <th className="px-4 py-3 text-left font-medium">{t("pkg.posts")}</th>
+            <th className="px-4 py-3 text-left font-medium">{t("common.actions")}</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y">
+          {voucherPackages.map((pkg) => (
+            <tr key={pkg.id} className=" transition-colors">
+              <td data-label={t("pkg.name")} className="px-4 py-3">
+                <span className="font-medium">{pkg.name}</span>
+              </td>
+              <td data-label={t("adm.col.price")} className="px-4 py-3 text-primary font-medium">
+                {formatCurrency(pkg.price)}
+              </td>
+              <td data-label={t("pkg.duration")} className="px-4 py-3">{t("pkg.days").replace("{n}", String(pkg.duration))}</td>
+              <td data-label={t("pkg.posts")} className="px-4 py-3">{t("pkg.postsN").replace("{n}", String(pkg.numberPost || 0))}</td>
+              <td data-label={t("common.actions")} className="px-4 py-3">
+                <div className="flex items-center gap-2">
+                  <Button
+                    variant="outline"
+                    className="border-primary-300"
+                    size="sm"
+                    onClick={() => {
+                      setEditPackage(pkg);
+                      setIsEditing(true);
+                    }}
+                  >
+                    <Pencil className="w-4 h-4 mr-1" />
+                    {t("pkg.edit")}
+                  </Button>
+                </div>
+              </td>
             </tr>
-          </thead>
-          <tbody className="divide-y">
-            {voucherPackages.map((pkg) => (
-              <tr key={pkg.id} className=" transition-colors">
-                <td className="px-4 py-3">
-                  <span className="font-medium">{pkg.name}</span>
-                </td>
-                <td className="px-4 py-3 text-primary font-medium">
-                  {formatCurrency(pkg.price)}
-                </td>
-                <td className="px-4 py-3">{t("pkg.days").replace("{n}", String(pkg.duration))}</td>
-                <td className="px-4 py-3">{t("pkg.postsN").replace("{n}", String(pkg.numberPost || 0))}</td>
-                <td className="px-4 py-3">
-                  <div className="flex items-center gap-2">
-                    <Button
-                      variant="outline"
-                      className="border-primary-300"
-                      size="sm"
-                      onClick={() => {
-                        setEditPackage(pkg);
-                        setIsEditing(true);
-                      }}
-                    >
-                      <Pencil className="w-4 h-4 mr-1" />
-                      {t("pkg.edit")}
-                    </Button>
-                  </div>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </div>
+          ))}
+        </tbody>
+      </table>
+    </RecordList>
   );
 
   return (

@@ -32,11 +32,11 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
 
       <AdminChatbotStats.Provider value={chatbotStats}>
         <div className="flex min-w-0 flex-1">
-          {/* Desktop Collapsible Sidebar (264px <-> 72px) */}
+          {/* Desktop Collapsible Sidebar (256px <-> 72px) */}
           <aside
             aria-label={t('admin.menuTitle')}
             className={cn(
-              'hidden shrink-0 border-r border-border bg-card transition-[width] duration-200 ease-out lg:sticky lg:top-16 lg:block lg:h-[calc(100dvh-64px)]',
+              'hidden shrink-0 border-r border-border bg-card transition-[width] duration-200 ease-out lg:block',
               collapsed ? 'lg:w-[72px]' : 'lg:w-64'
             )}
           >
@@ -57,7 +57,7 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
           </Sheet>
 
           {/* Main Content Area */}
-          <main id="main-content" tabIndex={-1} className="min-w-0 flex-1 overflow-y-auto p-4 focus:outline-none sm:p-6 lg:p-8">
+          <main id="main-content" tabIndex={-1} className="min-w-0 flex-1 p-4 focus:outline-none sm:p-6 lg:p-8">
             <div className="mx-auto max-w-[1600px] space-y-6">
               <PageTransition key={location.pathname}>{children}</PageTransition>
             </div>

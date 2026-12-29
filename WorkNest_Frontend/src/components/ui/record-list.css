@@ -1,0 +1,58 @@
+.record-list {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.record-list thead th {
+  white-space: normal;
+  overflow-wrap: normal;
+}
+
+.record-list .record-sort,
+.record-list .record-label {
+  display: none;
+}
+
+.record-list-stacked .record-sort {
+  display: flex;
+}
+
+.record-list-stacked table,
+.record-list-stacked tbody {
+  display: block;
+}
+
+.record-list-stacked thead {
+  display: none;
+}
+
+.record-list-stacked tbody tr {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  align-items: start;
+  gap: 1rem;
+  padding: 1rem;
+  height: auto;
+}
+
+.record-list-stacked tbody :is(td, th) {
+  display: block;
+  min-width: 0;
+  padding: 0;
+  text-align: left;
+  white-space: normal;
+}
+
+.record-list-stacked [colspan] {
+  grid-column: 1 / -1;
+  text-align: center;
+}
+
+.record-list-stacked .record-label,
+.record-list-stacked [data-label]::before {
+  @apply mb-1 block text-xs font-medium text-muted-foreground;
+}
+
+.record-list-stacked [data-label]::before {
+  content: attr(data-label);
+}
