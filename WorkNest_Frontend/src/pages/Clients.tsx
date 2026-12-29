@@ -1,10 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 import { SlidersHorizontal, Search } from "lucide-react";
 import api from "@/api/axiosConfig";
 import clientsService, { type ActiveClient } from "@/api/clientsService";
 import { Button } from "@/components/ui/button";
-import { BrandDirectory } from "@/components/common/BrandDirectory";
 import { DemoNotice } from "@/components/common/DemoNotice";
 import { EmployerCard } from "@/components/common/EmployerCard";
 import { useEmployerDirectory } from "@/hooks/useEmployerDirectory";
@@ -34,8 +33,16 @@ const Clients = () => {
   const [load, setLoad] = useState<"loading" | "ready" | "error">("loading");
   const [reloadKey, setReloadKey] = useState(0);
   const [showFilters, setShowFilters] = useState(false);
-  const brandView = params.get("view") === "brands";
   const sort = SORTS.find((key) => key === params.get("sort")) ?? "openings";
+
+  // Bỏ tham số của tab cũ, giữ từ khóa và bộ lọc của danh bạ nhà tuyển dụng.
+  useEffect(() => {
+    if (params.get("view") !== "brands") return;
+    const next = new URLSearchParams(params);
+    next.delete("view");
+    next.delete("sector");
+    setParams(next, { replace: true });
+  }, [params, setParams]);
 
   useEffect(() => {
     let active = true;
@@ -118,17 +125,7 @@ const Clients = () => {
   const filterCount = FILTER_KEYS.filter((key) => params.get(key)).length;
 
   const keyword = params.get("keyword") || "";
-  const tab = (brands: boolean) => {
-    const next = new URLSearchParams();
-    if (brands) next.set("view", "brands");
-    if (keyword) next.set("keyword", keyword);
-    return `/companies${next.size ? `?${next}` : ""}`;
-  };
-  const tabs = [
-    { brands: false, label: t("employers.tabClients"), total: load === "ready" ? clients.length : null },
-    { brands: true, label: t("employers.tabBrands"), total: directory.status === "ready" ? directory.brands.length : null },
-  ];
-  const clear = () => setParams(brandView ? { view: "brands" } : {});
+  const clear = () => setParams({});
 
   const selects = [
     { key: "province", label: t("clients.filterProvince"), all: t("clients.allProvinces"), values: options.province },
@@ -143,7 +140,7 @@ const Clients = () => {
           <form
             role="search"
             // key: ô nhập theo lại URL khi bấm quay lại
-            key={params.get("keyword") || ""}
+            key={keyword}
             onSubmit={(event) => {
               event.preventDefault();
               set("keyword", String(new FormData(event.currentTarget).get("keyword") || "").trim());
@@ -153,9 +150,9 @@ const Clients = () => {
             <input
               name="keyword"
               type="search"
-              defaultValue={params.get("keyword") || ""}
-              aria-label={t(brandView ? "brands.search" : "clients.searchPlaceholder")}
-              placeholder={t(brandView ? "brands.search" : "clients.searchPlaceholder")}
+              defaultValue={keyword}
+              aria-label={t("clients.searchPlaceholder")}
+              placeholder={t("clients.searchPlaceholder")}
               className={cn(FIELD, "flex-[1_1_260px]")}
             />
             <Button type="submit" className="h-11 flex-1 px-7 sm:flex-none">
@@ -167,7 +164,7 @@ const Clients = () => {
               aria-expanded={showFilters}
               aria-controls="company-filters"
               onClick={() => setShowFilters(!showFilters)}
-              className={cn("h-11 gap-2 text-foreground lg:hidden", brandView && "hidden")}
+              className="h-11 gap-2 text-foreground lg:hidden"
             >
               <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
               {t("jobs.filters")}
@@ -176,27 +173,6 @@ const Clients = () => {
           </form>
       </PageHero>
 
-      <nav aria-label={t("employers.views")} className="border-b border-border bg-card">
-        <ul className="container flex overflow-x-auto [scrollbar-width:none]">
-          {tabs.map(({ brands, label, total }) => (
-            <li key={label} className="shrink-0">
-              <Link
-                to={tab(brands)}
-                aria-current={brands === brandView ? "page" : undefined}
-                className={cn(
-                  "relative flex min-h-14 items-center gap-1.5 px-2.5 text-[13px] font-semibold transition-colors after:absolute after:inset-x-2.5 after:bottom-0 after:h-[3px] after:rounded-t-sm after:bg-primary after:transition-transform after:duration-base sm:gap-2 sm:px-4 sm:text-[15px]",
-                  brands === brandView ? "text-primary-text after:scale-x-100" : "text-foreground/75 after:scale-x-0 hover:text-foreground",
-                )}
-              >
-                {label}
-                {total !== null && <span className="rounded-full bg-muted px-2 text-caption tabular-nums text-foreground">{total}</span>}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </nav>
-
-      {!brandView && (
       <div className={cn("border-b border-border bg-card lg:block", showFilters ? "block" : "hidden")}>
         <div className="container py-3">
           <div
@@ -236,18 +212,8 @@ const Clients = () => {
           </div>
         </div>
       </div>
-      )}
 
       <div className="container py-8">
-        {brandView ? (
-          <BrandDirectory
-            keyword={keyword}
-            sector={params.get("sector") || ""}
-            onSector={(value) => set("sector", value)}
-            onClear={clear}
-          />
-        ) : (
-        <>
         <div className="mb-4 flex min-h-[44px] flex-wrap items-center justify-between gap-2">
           <h2 aria-live="polite" className="text-lg font-semibold tabular-nums">
             {load === "ready" ? t("companies.count").replace("{n}", String(results.length)) : t("nav.clients")}
@@ -293,7 +259,7 @@ const Clients = () => {
             title={t("clients.emptyTitle")}
             description={t("clients.emptyDesc")}
             action={
-              <Button variant="outline" onClick={() => setParams({})}>
+              <Button variant="outline" onClick={clear}>
                 {t("common.clearFilter")}
               </Button>
             }
@@ -320,8 +286,6 @@ const Clients = () => {
               />
             )}
           </>
-        )}
-        </>
         )}
       </div>
     </div>

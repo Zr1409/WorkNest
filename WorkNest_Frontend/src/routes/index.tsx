@@ -63,8 +63,6 @@ import Unauthorized from '@/pages/Unauthorized';
 const Blog = lazy(() => import('@/pages/Blog'));
 const BlogDetail = lazy(() => import('@/pages/BlogDetail'));
 const Community = lazy(() => import('@/pages/Community'));
-const EmployerBrands = lazy(() => import('@/pages/EmployerBrands'));
-const EmployerBrandDetail = lazy(() => import('@/pages/EmployerBrandDetail'));
 
 // Trang dự án: tải khi cần (code splitting)
 const WorkProjects = lazy(() => import('@/pages/projects/WorkProjects'));
@@ -136,12 +134,9 @@ export const mainRoutes: RouteObject[] = [
     element: <RouteSeo titleKey="feed.title" descKey="feed.lead"><Community /></RouteSeo>
   },
   {
-    path: '/companies/brands',
-    element: <RouteSeo titleKey="brands.title" descKey="brands.lead"><EmployerBrands /></RouteSeo>
-  },
-  {
-    path: '/companies/brands/:slug',
-    element: <EmployerBrandDetail />
+    // Giữ dấu trang cũ hoạt động và tránh coi "brands" là mã nhà tuyển dụng.
+    path: '/companies/brands/*',
+    element: <Navigate to="/companies" replace />
   },
   {
     path: '/blog',

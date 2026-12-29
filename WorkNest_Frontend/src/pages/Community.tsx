@@ -242,9 +242,6 @@ export default function Community() {
                   </li>
                 ))}
               </ul>
-              <Link to="/companies?view=brands" className="mt-3 inline-flex min-h-11 items-center text-sm font-semibold text-primary-text hover:underline">
-                {t('brands.all')}
-              </Link>
             </section>
           )}
         </aside>

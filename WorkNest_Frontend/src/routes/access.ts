@@ -52,7 +52,7 @@ export function directoriesFor(role: string | null): { employers: boolean; freel
 export function directoryRedirect(pathname: string, role: string | null): string | undefined {
   const show = directoriesFor(role);
   if (!show.freelancers && matchPath('/freelancers', pathname)) return '/jobs';
-  const employerList = ['/companies', '/companies/brands', '/companies/brands/:slug', '/clients'];
+  const employerList = ['/companies', '/companies/brands/*', '/clients'];
   if (!show.employers && employerList.some((path) => matchPath(path, pathname))) return '/freelancers';
   return undefined;
 }

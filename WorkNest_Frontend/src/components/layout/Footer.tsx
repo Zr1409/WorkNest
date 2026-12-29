@@ -37,18 +37,11 @@ const Footer = () => {
                 </Link>
               </li>
               {show.employers && (
-                <>
-                  <li>
-                    <Link to="/companies" className="transition-colors hover:text-white">
-                      {t('nav.clients')}
-                    </Link>
-                  </li>
-                  <li>
-                    <Link to="/companies?view=brands" className="transition-colors hover:text-white">
-                      {t('brands.title')}
-                    </Link>
-                  </li>
-                </>
+                <li>
+                  <Link to="/companies" className="transition-colors hover:text-white">
+                    {t('nav.clients')}
+                  </Link>
+                </li>
               )}
               <li>
                 <Link to="/community" className="transition-colors hover:text-white">
