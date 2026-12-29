@@ -274,20 +274,13 @@ export const bannerColumns: ColumnDef<BannerTableRecord>[] = [
     header: () => tr("adm.col.id"),
   },
   {
-    accessorKey: "title",
-    header: () => tr("adm.col.title"),
-    cell: ({ row }) => <span className="block min-w-[200px] max-w-[320px] font-medium">{row.original.title}</span>,
-  },
-  {
     accessorKey: "vendor",
     header: () => tr("adm.col.vendor"),
   },
   {
     accessorKey: "price",
     header: () => tr("adm.col.price"),
-    cell: ({ row }) => {
-      return formatVndExact(row.original.price);
-    },
+    cell: ({ row }) => <span className="whitespace-nowrap tabular-nums">{formatVndExact(row.original.price)}</span>,
   },
   {
     accessorKey: "status",
@@ -302,7 +295,7 @@ export const bannerColumns: ColumnDef<BannerTableRecord>[] = [
     header: () => tr("adm.col.image"),
     cell: ({ row }) => {
       return (
-        <div className="relative h-20 w-40">
+        <div className="relative aspect-[2/1] w-36 max-w-full">
           <img
             src={row.original.image}
             alt={row.original.title}
@@ -317,7 +310,7 @@ export const bannerColumns: ColumnDef<BannerTableRecord>[] = [
     header: "Logo",
     cell: ({ row }) => {
       return (
-        <div className="relative h-16 w-16">
+        <div className="relative aspect-square w-16 max-w-full">
           <img
             src={row.original.logo}
             alt={`${row.original.title} logo`}
@@ -330,16 +323,12 @@ export const bannerColumns: ColumnDef<BannerTableRecord>[] = [
   {
     accessorKey: "startTime",
     header: () => tr("adm.col.startDate"),
-    cell: ({ row }) => {
-      return formatDate(row.original.startTime);
-    },
+    cell: ({ row }) => <span className="whitespace-nowrap tabular-nums">{formatDate(row.original.startTime)}</span>,
   },
   {
     accessorKey: "endTime",
     header: () => tr("adm.col.endDate"),
-    cell: ({ row }) => {
-      return formatDate(row.original.endTime);
-    },
+    cell: ({ row }) => <span className="whitespace-nowrap tabular-nums">{formatDate(row.original.endTime)}</span>,
   },
 ];
 
