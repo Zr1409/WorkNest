@@ -5,6 +5,70 @@ import { notificationTarget } from '../src/lib/notificationTarget.ts';
 import { rememberReturnTo, takeReturnTo } from '../src/lib/returnTo.ts';
 import { checkFaceRegistered } from '../src/lib/faceService.ts';
 import { parseChatbotReply, parseJobLine } from '../src/lib/chatbotReply.ts';
+import { activeHomeBanners, visibleBannerMedia } from '../src/lib/homeBanners.ts';
+
+const ad = {
+  id: 1, status: true, title: 'WorkNest', image: 'https://example.org/banner.webp',
+  startTime: '2026-12-20T00:00:00', endTime: '2027-01-06T00:00:00',
+};
+
+test('home banners follow the inclusive admin calendar in Vietnam, including the last day', () => {
+  const count = timestamp => activeHomeBanners([ad], Date.parse(timestamp)).length;
+  assert.equal(count('2026-12-19T16:59:59Z'), 0);
+  assert.equal(count('2026-12-19T17:00:00Z'), 1);
+  assert.equal(count('2027-01-06T16:59:59.999Z'), 1);
+  assert.equal(count('2027-01-06T17:00:00Z'), 0);
+});
+
+test('home banners skip inactive, out-of-window and invalid rows without losing valid neighbors', () => {
+  const now = Date.parse('2026-12-29T09:00:00+07:00');
+  const rows = [
+    null, { ...ad, status: false }, { ...ad, status: 'false' },
+    { ...ad, startTime: '2026-12-29T09:00:01' }, { ...ad, endTime: '2026-12-29T08:59:59' },
+    { ...ad, startTime: 'bad' }, { ...ad, endTime: null },
+    ...[undefined, '', '  ', 'null', 'javascript:void(0)', '//example.org/image.jpg'].map(image => ({ ...ad, image })),
+    ad,
+    { ...ad, id: 2, image: ' /ads/local.png ' },
+  ];
+  assert.deepEqual(activeHomeBanners(rows, now), [
+    { id: 1, title: 'WorkNest', image: ad.image },
+    { id: 2, title: 'WorkNest', image: '/ads/local.png' },
+  ]);
+  assert.deepEqual(activeHomeBanners(null, now), []);
+});
+
+test('the hero only uses scheduled artwork and skips repeated images', () => {
+  const now = Date.parse('2026-12-29T09:00:00+07:00');
+  const image = '/assets/worknest/homepage/hero/freelancer-at-studio-1920.webp';
+  const hidden = { ...ad, image, status: false };
+  const future = { ...ad, startTime: '2026-12-30' };
+  const expired = { ...ad, endTime: '2026-12-28' };
+  assert.deepEqual(activeHomeBanners([hidden, future, expired], now), []);
+  const visible = { ...ad, id: 3, image };
+  const banners = activeHomeBanners([hidden, visible, { ...visible, id: 4 }], now);
+  assert.deepEqual(visibleBannerMedia(banners, new Set([image])).images, [
+    { id: 3, title: ad.title, image },
+  ]);
+});
+
+test('home logos follow active banners, ignore broken assets and deduplicate separately from backgrounds', () => {
+  const now = Date.parse('2026-12-29T09:00:00+07:00');
+  const rows = activeHomeBanners([
+    { ...ad, logo: '/one.png', vendor: 'One' },
+    { ...ad, id: 2, image: '/second.png', logo: '/one.png' },
+    { ...ad, id: 3, logo: ' /two.png ', vendor: 'Two' },
+    { ...ad, id: 4, image: '/third.png', logo: '/broken.png' },
+    { ...ad, id: 5, image: '/bad-image.png', logo: '/unused.png' },
+    { ...ad, id: 6, image: '/fourth.png', logo: '' },
+    { ...ad, id: 7, status: false, logo: '/hidden.png' },
+  ], now);
+  const loaded = new Set([ad.image, '/second.png', '/third.png', '/fourth.png', '/one.png', '/two.png', '/hidden.png', '/unused.png']);
+  const { images, logos } = visibleBannerMedia(rows, loaded);
+  assert.deepEqual(images.map(item => item.id), [1, 2, 4, 6]);
+  assert.deepEqual(logos, [{ src: '/one.png', name: 'One' }, { src: '/two.png', name: 'Two' }]);
+  assert.deepEqual(visibleBannerMedia(rows, new Set([ad.image])).logos, []);
+  assert.deepEqual(visibleBannerMedia(rows, new Set()), { images: [], logos: [] });
+});
 
 test('chatbot keeps the job ID separate from its public code and shows the matching skills', () => {
   const intro = 'Mình tìm thấy 2 việc đang mở phù hợp với Java hoặc Python.';

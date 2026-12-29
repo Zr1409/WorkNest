@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { AnimatePresence, motion, useInView } from "framer-motion";
 import {
   Briefcase,
   Pause,
@@ -48,6 +49,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { useDirectories } from "@/hooks/useDirectories";
 import { useHeroMotion } from "@/hooks/useHeroMotion";
+import { useHomeBanners } from "@/hooks/useHomeBanners";
 import { useSavedJobs } from "@/hooks/useSavedJobs";
 import { formatPrice, formatPriceRange } from "@/lib/currency";
 import { provinceOf } from "@/lib/jobSearch";
@@ -113,6 +115,7 @@ const isOpen = (job: Job) => job.remainingTimeInHours == null || job.remainingTi
 const Home = () => {
   const { language, t } = useLanguage();
   const { isLoggedIn } = useAuth();
+  const { slides, logos, skip } = useHomeBanners();
   const { saved, toggle, canSave } = useSavedJobs();
   const { sampleCompany } = useEmployerDirectory();
   const show = useDirectories();
@@ -315,6 +318,8 @@ const Home = () => {
       />
 
       <Hero
+        slides={slides}
+        skip={skip}
         places={places}
         skills={skills}
         loading={load === "loading"}
@@ -408,12 +413,14 @@ const Home = () => {
         </div>
       </section>
 
-      <ClosingCta isLoggedIn={isLoggedIn} isClient={isClient} />
+      <ClosingCta isLoggedIn={isLoggedIn} isClient={isClient} logos={logos} skip={skip} />
     </div>
   );
 };
 
-interface HeroProps {
+type HomeMedia = ReturnType<typeof useHomeBanners>;
+
+interface HeroProps extends Pick<HomeMedia, "slides" | "skip"> {
   places: string[];
   skills: string[];
   loading: boolean;
@@ -423,11 +430,14 @@ interface HeroProps {
   canHire: boolean;
 }
 
-/** Ảnh nền banner đầu trang (bộ ảnh minh họa của dự án), đổi lần lượt như slider của Freeio index10. */
-const HERO_SLIDES: PhotoName[] = ["hero", "together", "freelancers"];
-const SLIDE_MS = 6000;
+const SLIDE_MS = 5000;
+const bannerMotion = {
+  enter: (direction: number) => ({ x: direction > 0 ? "100%" : "-100%" }),
+  center: { x: "0%" },
+  exit: (direction: number) => ({ x: direction > 0 ? "-100%" : "100%" }),
+};
 
-function Hero({ places, skills, loading, jobs, people, canWork, canHire }: HeroProps) {
+function Hero({ slides, skip, places, skills, loading, jobs, people, canWork, canHire }: HeroProps) {
   const { t } = useLanguage();
   const navigate = useNavigate();
   const [intent, setIntent] = useState<Intent>(canWork ? "work" : "hire");
@@ -435,21 +445,34 @@ function Hero({ places, skills, loading, jobs, people, canWork, canHire }: HeroP
   const [place, setPlace] = useState("");
   const work = intent === "work";
   const both = canWork && canHire;
-  const [slide, setSlide] = useState(0);
+  const [selected, setSelected] = useState("");
+  const [direction, setDirection] = useState(1);
+  const slide = Math.max(0, slides.findIndex(image => image.src === selected));
+  const current = slides[slide];
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
   const [auto, setAuto] = useState(() => !window.matchMedia("(prefers-reduced-motion: reduce)").matches);
-  const paused = hovered || focused || !auto;
+  const paused = hovered || focused || !auto || slides.length < 2;
   const heroRef = useRef<HTMLDivElement>(null);
   useHeroMotion(heroRef);
 
-  // Tự chuyển ảnh; dừng khi rê chuột/đang nhập, và không chạy khi người dùng bật giảm chuyển động
+  const step = (delta: number) => {
+    if (slides.length < 2) return;
+    setDirection(Math.sign(delta));
+    setSelected(slides[(slide + delta + slides.length) % slides.length].src);
+  };
+
+  // Logo tải xong hoặc API trả lại cùng danh sách không làm đặt lại bộ đếm.
+  const nextSrc = (slides[slide + 1] ?? slides[0])?.src;
   useEffect(() => {
-    if (paused) return;
-    const timer = window.setInterval(() => !document.hidden && setSlide((index) => (index + 1) % HERO_SLIDES.length), SLIDE_MS);
+    if (paused || !nextSrc) return;
+    const timer = window.setInterval(() => {
+      if (document.hidden) return;
+      setDirection(1);
+      setSelected(nextSrc);
+    }, SLIDE_MS);
     return () => window.clearInterval(timer);
-  }, [paused]);
-  const step = (delta: number) => setSlide((index) => (index + delta + HERO_SLIDES.length) % HERO_SLIDES.length);
+  }, [paused, nextSrc]);
 
   const go = (word: string) => {
     const query = new URLSearchParams();
@@ -467,9 +490,7 @@ function Hero({ places, skills, loading, jobs, people, canWork, canHire }: HeroP
         <div
           ref={heroRef}
           className="relative isolate overflow-hidden bg-ink"
-          onMouseEnter={() => setHovered(true)}
-          onMouseLeave={() => setHovered(false)}
-          onFocusCapture={() => setFocused(true)}
+          onFocusCapture={event => setFocused(!!event.target.closest("form"))}
           onBlurCapture={() => setFocused(false)}
         >
           {/* Ảnh nền đổi lần lượt lồng ở dưới; lớp phủ navy đặc để chữ trắng đủ tương phản (không gradient) */}
@@ -478,18 +499,30 @@ function Hero({ places, skills, loading, jobs, people, canWork, canHire }: HeroP
             className="hero-photo-settle parallax-layer absolute -inset-6 -z-10"
             style={{ "--depth": -10 } as CSSProperties}
           >
-            {HERO_SLIDES.map((name, index) => (
-              <Photo
-                key={name}
-                name={name}
-                priority={index === 0}
-                sizes="100vw"
-                className={cn(
-                  "absolute inset-0 transition-opacity duration-200 ease-out-soft",
-                  index === slide ? "opacity-100" : "opacity-0",
-                )}
-              />
-            ))}
+            {current && (
+              <AnimatePresence initial={false} custom={direction}>
+                <motion.div
+                  key={current.src}
+                  className="absolute inset-0"
+                  custom={direction}
+                  variants={bannerMotion}
+                  initial="enter"
+                  animate="center"
+                  exit="exit"
+                  transition={{ duration: 0.65, ease: "easeInOut" }}
+                >
+                  <img
+                    src={current.src}
+                    srcSet={current.srcSet}
+                    sizes="100vw"
+                    alt=""
+                    className="h-full w-full object-cover"
+                    style={{ objectPosition: current.position }}
+                    onError={() => skip(current.src)}
+                  />
+                </motion.div>
+              </AnimatePresence>
+            )}
             <div className="absolute inset-0 bg-ink/65" />
           </div>
 
@@ -606,44 +639,55 @@ function Hero({ places, skills, loading, jobs, people, canWork, canHire }: HeroP
             </div>
           </div>
 
-          <div className="absolute bottom-5 left-1/2 z-10 flex -translate-x-1/2 items-center rounded-full bg-ink/60 px-1 text-white">
-            <button
-              type="button"
-              onClick={() => step(-1)}
-              aria-label={t("carousel.prev")}
-              className="flex h-11 w-11 items-center justify-center rounded-full text-white transition-colors hover:bg-white/15"
+          {slides.length > 1 && (
+            <div
+              className="absolute bottom-5 left-1/2 z-10 flex -translate-x-1/2 items-center rounded-full bg-ink/60 px-1 text-white"
+              onPointerEnter={event => event.pointerType === "mouse" && setHovered(true)}
+              onPointerLeave={() => setHovered(false)}
             >
-              <ChevronLeft className="h-5 w-5" aria-hidden="true" />
-            </button>
-            {HERO_SLIDES.map((name, index) => (
               <button
-                key={name}
                 type="button"
-                onClick={() => setSlide(index)}
-                aria-label={`${index + 1} / ${HERO_SLIDES.length}`}
-                aria-current={index === slide}
+                onClick={() => step(-1)}
+                aria-label={t("carousel.prev")}
+                className="flex h-11 w-11 items-center justify-center rounded-full text-white transition-colors hover:bg-white/15"
+              >
+                <ChevronLeft className="h-5 w-5" aria-hidden="true" />
+              </button>
+              {slides.length > 4 ? (
+                <span className="min-w-14 text-center text-sm tabular-nums">{slide + 1} / {slides.length}</span>
+              ) : slides.map((image, index) => (
+                <button
+                  key={image.src}
+                  type="button"
+                  onClick={() => step(index - slide)}
+                  aria-label={[`${index + 1} / ${slides.length}`, image.title].filter(Boolean).join(" · ")}
+                  aria-current={index === slide}
+                  className="grid size-11 place-items-center rounded-full hover:bg-white/15"
+                >
+                  <span className={cn("h-2 rounded-full", index === slide ? "w-6 bg-white" : "w-2 bg-white/65")} />
+                </button>
+              ))}
+              <button
+                type="button"
+                onClick={() => step(1)}
+                aria-label={t("carousel.next")}
+                className="flex h-11 w-11 items-center justify-center rounded-full text-white transition-colors hover:bg-white/15"
+              >
+                <ChevronRight className="h-5 w-5" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                aria-label={t(auto ? "carousel.pause" : "carousel.play")}
+                onClick={() => {
+                  if (!auto) setHovered(false);
+                  setAuto(value => !value);
+                }}
                 className="grid size-11 place-items-center rounded-full hover:bg-white/15"
               >
-                <span className={cn("h-2 rounded-full", index === slide ? "w-6 bg-white" : "w-2 bg-white/65")} />
+                {auto ? <Pause size={18} aria-hidden /> : <Play size={18} aria-hidden />}
               </button>
-            ))}
-            <button
-              type="button"
-              onClick={() => step(1)}
-              aria-label={t("carousel.next")}
-              className="flex h-11 w-11 items-center justify-center rounded-full text-white transition-colors hover:bg-white/15"
-            >
-              <ChevronRight className="h-5 w-5" aria-hidden="true" />
-            </button>
-            <button
-              type="button"
-              aria-label={t(auto ? "carousel.pause" : "carousel.play")}
-              onClick={() => setAuto(value => !value)}
-              className="grid size-11 place-items-center rounded-full hover:bg-white/15"
-            >
-              {auto ? <Pause size={18} aria-hidden /> : <Play size={18} aria-hidden />}
-            </button>
-          </div>
+            </div>
+          )}
         </div>
 
         {/* Dưới 1024 px: bảng việc mới nằm dưới banner */}
@@ -821,11 +865,10 @@ function Fields({ fields, loading, forClient }: { fields: Field[]; loading: bool
   );
 }
 
-/** Một khối Nhà tuyển dụng: bên thuê thật trong database, rồi dải thương hiệu tham khảo tách rõ. */
 function Employers({ hiring }: { hiring: { client: ActiveClient; open: number }[] }) {
   const { t } = useLanguage();
-  const { brands, sampleCompany } = useEmployerDirectory();
-  if (!hiring.length && !brands.length) return null;
+  const { sampleCompany } = useEmployerDirectory();
+  if (!hiring.length) return null;
   const shown = hiring.slice(0, 9);
 
   return (
@@ -838,50 +881,16 @@ function Employers({ hiring }: { hiring: { client: ActiveClient; open: number }[
           actionHref="/companies"
           actionLabel={t("home.board.allCompanies")}
         />
-        {shown.length > 0 && (
-          <>
-            {shown.some(({ client }) => sampleCompany(client.companies[0].companyImage)) && <DemoNotice className="mt-5" />}
-            <Carousel
-              label={t("nav.clients")}
-              className="mt-6"
-              itemClassName="basis-[88%] md:basis-[calc((100%-20px)/2)] xl:basis-[calc((100%-40px)/3)]"
-            >
-              {shown.map(({ client, open }) => (
-                <EmployerCard key={client.clientId} client={client} open={open} />
-              ))}
-            </Carousel>
-          </>
-        )}
-
-        {brands.length > 0 && (
-          <div id="brands" className="mt-10 rounded-lg border border-border bg-card p-4 sm:p-6">
-            <div className="flex flex-wrap items-center justify-between gap-x-4">
-              <h3 className="text-h4">{t("brands.title")}</h3>
-              <Link to="/companies?view=brands" className="inline-flex min-h-11 items-center text-sm font-semibold text-primary-text hover:underline">
-                {t("brands.all")}
-              </Link>
-            </div>
-            <ul className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-6 lg:grid-cols-8">
-              {brands.map((brand) => (
-                <li key={brand.id} className="min-w-0">
-                  <Link
-                    to={`/companies/brands/${brand.id}`}
-                    aria-label={brand.name}
-                    title={brand.name}
-                    className="group block rounded-md border border-border bg-white p-1.5 transition-colors hover:border-primary/50"
-                  >
-                    <CompanyLogo
-                      src={brand.logoPath}
-                      name={brand.name}
-                      className="h-12 w-full border-0 bg-white text-primary-700 transition-transform duration-base motion-safe:group-hover:scale-105"
-                    />
-                  </Link>
-                </li>
-              ))}
-            </ul>
-            <DemoNotice messageKey="brands.disclaimer" className="mt-4" />
-          </div>
-        )}
+        {shown.some(({ client }) => sampleCompany(client.companies[0].companyImage)) && <DemoNotice className="mt-5" />}
+        <Carousel
+          label={t("nav.clients")}
+          className="mt-6"
+          itemClassName="basis-[88%] md:basis-[calc((100%-20px)/2)] xl:basis-[calc((100%-40px)/3)]"
+        >
+          {shown.map(({ client, open }) => (
+            <EmployerCard key={client.clientId} client={client} open={open} />
+          ))}
+        </Carousel>
       </div>
     </section>
   );
@@ -1083,7 +1092,12 @@ function Steps() {
   );
 }
 
-function ClosingCta({ isLoggedIn, isClient }: { isLoggedIn: boolean; isClient: boolean }) {
+interface ClosingCtaProps extends Pick<HomeMedia, "logos" | "skip"> {
+  isLoggedIn: boolean;
+  isClient: boolean;
+}
+
+function ClosingCta({ isLoggedIn, isClient, logos, skip }: ClosingCtaProps) {
   const { t } = useLanguage();
 
   return (
@@ -1121,7 +1135,67 @@ function ClosingCta({ isLoggedIn, isClient }: { isLoggedIn: boolean; isClient: b
           </div>
         </div>
       </div>
+
+      {logos.length > 0 && <BannerLogos logos={logos} skip={skip} />}
     </section>
+  );
+}
+
+function BannerLogos({ logos, skip }: Pick<HomeMedia, "logos" | "skip">) {
+  const { t } = useLanguage();
+  const viewport = useRef<HTMLDivElement>(null);
+  const inView = useInView(viewport);
+  const [paused, setPaused] = useState(false);
+  const moving = logos.length > 1;
+
+  return (
+    <div className="mt-8 flex items-center overflow-hidden rounded-2xl border border-border bg-white py-4 sm:mt-10 sm:py-6">
+      <div
+        id="banner-logos"
+        ref={viewport}
+        className="flex min-w-0 flex-1 overflow-hidden motion-reduce:overflow-x-auto"
+      >
+        {/* Hai bản liền nhau để lặp liên tục. Trình đọc màn hình chỉ đọc bản đầu. */}
+        {(moving ? [0, 1] : [0]).map(copy => (
+          <ul
+            key={copy}
+            aria-hidden={copy === 1}
+            className={cn(
+              "flex w-max min-w-full shrink-0 items-center",
+              moving && "banner-logo-track",
+              copy === 1 && "motion-reduce:hidden",
+            )}
+            style={{
+              animationDuration: `${logos.length * 5}s`,
+              animationPlayState: paused || !inView ? "paused" : undefined,
+            }}
+          >
+            {logos.map(({ src, name }) => (
+              <li key={src} className="flex w-36 flex-auto justify-center px-4 sm:w-52 sm:px-6">
+                <img
+                  src={src}
+                  alt={name}
+                  title={name}
+                  className="h-12 w-full max-w-44 object-contain sm:h-16 lg:h-20"
+                  onError={() => skip(src)}
+                />
+              </li>
+            ))}
+          </ul>
+        ))}
+      </div>
+      {moving && (
+        <button
+          type="button"
+          aria-controls="banner-logos"
+          aria-label={t(paused ? "carousel.play" : "carousel.pause")}
+          onClick={() => setPaused(value => !value)}
+          className="mx-1 grid size-11 shrink-0 place-items-center rounded-full text-slate-600 hover:bg-slate-100 hover:text-primary motion-reduce:hidden sm:mx-3"
+        >
+          {paused ? <Play size={17} aria-hidden /> : <Pause size={17} aria-hidden />}
+        </button>
+      )}
+    </div>
   );
 }
 
