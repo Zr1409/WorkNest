@@ -27,6 +27,7 @@ const ForgotPassword = lazy(() => import('@/pages/auth/ForgetPassword'));
 const Appointment = lazy(() => import('@/pages/Appointment'));
 const ClientProfile = lazy(() => import('@/pages/client/ClientProfile'));
 const BannersPage = lazy(() => import('@/pages/admin/banners'));
+const GuidesPage = lazy(() => import('@/pages/admin/GuidesPage'));
 const MessagingPage = lazy(() => import('@/pages/MessagingPage'));
 const PostedJobs = lazy(() => import('@/pages/client/PostedJobs'));
 const ClientDetail = lazy(() => import('@/pages/client/ClientDetail'));
@@ -300,7 +301,7 @@ export const mainRoutes: RouteObject[] = [
     element: <RouteSeo titleKey="seo.account.title" noindex><PaymentResult /></RouteSeo>,
   },
   // Đường dẫn chỉ có trong adminRoutes: báo không có quyền thay vì 404. Không thay đổi cách kiểm tra quyền.
-  ...['/accounts', '/employers', '/chatbot', '/posts', '/banners', '/reports', '/schools', '/degrees', '/categories', '/skills'].map((path) => ({
+  ...['/accounts', '/employers', '/chatbot', '/posts', '/banners', '/guides', '/reports', '/schools', '/degrees', '/categories', '/skills'].map((path) => ({
     path,
     element: <RouteSeo titleKey="denied.title" noindex><Unauthorized /></RouteSeo>
   })),
@@ -351,6 +352,10 @@ export const adminRoutes: RouteObject[] = [
   {
     path: "/banners",
     element: <BannersPage />
+  },
+  {
+    path: '/guides',
+    element: <GuidesPage />
   },
   {
     path: '/reports',

@@ -41,7 +41,7 @@ import { AnimatedCounter } from "@/components/common/AnimatedCounter";
 import { photoForCategory } from "@/config/assets";
 import { FIELD_ICONS } from "@/config/categoryIcons";
 import type { PhotoName } from "@/config/assets";
-import { GUIDES } from "@/config/guides";
+import { useGuides } from "@/hooks/useGuides";
 import type { ActiveClient } from "@/api/clientsService";
 import { useEmployerDirectory } from "@/hooks/useEmployerDirectory";
 import { postFromJob } from "@/lib/feed";
@@ -116,6 +116,7 @@ const Home = () => {
   const { language, t } = useLanguage();
   const { isLoggedIn } = useAuth();
   const { slides, logos, skip } = useHomeBanners();
+  const { guides } = useGuides(3);
   const { saved, toggle, canSave } = useSavedJobs();
   const { sampleCompany } = useEmployerDirectory();
   const show = useDirectories();
@@ -402,16 +403,18 @@ const Home = () => {
       <TwoSides showWork={!isClient} showHire={show.freelancers} />
       <Steps />
 
-      <section id="guides" className="container space-y-7 py-14 lg:py-20">
-        <SectionHeading overline={t("eyebrow.guides")} title={t("landing.guides")} description={t("landing.guidesLead")} actionHref="/blog" />
-        <div className="grid gap-5 md:grid-cols-3">
-          {GUIDES.map((guide) => (
-            <div key={guide.slug} className="reveal">
-              <GuideCard guide={guide} />
-            </div>
-          ))}
-        </div>
-      </section>
+      {guides.length > 0 && (
+        <section id="guides" className="container space-y-7 py-14 lg:py-20">
+          <SectionHeading overline={t("eyebrow.guides")} title={t("landing.guides")} description={t("landing.guidesLead")} actionHref="/blog" />
+          <div className="grid gap-5 md:grid-cols-3">
+            {guides.map((guide) => (
+              <div key={guide.slug} className="reveal">
+                <GuideCard guide={guide} />
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
 
       <ClosingCta isLoggedIn={isLoggedIn} isClient={isClient} logos={logos} skip={skip} />
     </div>

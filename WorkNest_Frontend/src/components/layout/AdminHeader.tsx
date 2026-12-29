@@ -25,6 +25,7 @@ const ROUTE_LABELS: Record<string, TKey> = {
   '/posts': 'admin.nav.posts',
   '/pricing': 'admin.nav.pricing',
   '/banners': 'admin.nav.banners',
+  '/guides': 'guide.nav',
   '/reports': 'admin.nav.reports',
   '/chatbot': 'admin.nav.chatbot',
   '/schools': 'admin.nav.schools',

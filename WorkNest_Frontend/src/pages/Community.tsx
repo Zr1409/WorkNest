@@ -8,8 +8,8 @@ import { EmptyState } from '@/components/common/EmptyState';
 import { ErrorState } from '@/components/common/ErrorState';
 import { FeedPost } from '@/components/community/FeedPost';
 import { PostComposer } from '@/components/community/PostComposer';
-import { GUIDES } from '@/config/guides';
-import { Photo } from '@/components/common/Photo';
+import { useGuides } from '@/hooks/useGuides';
+import { GuideCover } from '@/components/common/GuideCover';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useDirectories } from '@/hooks/useDirectories';
 import { useFeedActivity } from '@/hooks/useFeedActivity';
@@ -25,6 +25,7 @@ const POST_PAGE = 50;
 /** Bảng tin nghề nghiệp: bài do client/freelancer đăng, cộng với mục dựng từ tin tuyển, hồ sơ và cẩm nang. */
 export default function Community() {
   const { t, language } = useLanguage();
+  const { guides: articles, status: guideStatus, retry: retryGuides } = useGuides();
   const { follows, followsReady } = useFeedActivity();
   const [params, setParams] = useSearchParams();
   const [jobs, setJobs] = useState<FeedJob[]>([]);
@@ -91,12 +92,12 @@ export default function Community() {
     if (focusPost) return own.filter((post) => post.post?.id === Number(focusPost));
     const company = show.employers ? jobs.flatMap((job) => postFromJob(job) ?? []) : [];
     const person = show.freelancers ? people.flatMap((entry) => postFromPerson(entry) ?? []) : [];
-    const guides: FeedItem[] = GUIDES.map((guide) => ({
+    const guides: FeedItem[] = articles.map((guide) => ({
       id: `guide:${guide.slug}`,
       origin: 'guide',
       author: { id: 'worknest', kind: 'worknest', name: 'WorkNest', image: '/assets/worknest/brand/worknest-mark.webp', to: '/blog' },
-      title: t(guide.title),
-      body: t(guide.lead),
+      title: guide.title,
+      body: guide.lead,
       to: `/blog/${guide.slug}`,
     }));
     if (filter === 'posts') return own;
@@ -115,7 +116,7 @@ export default function Community() {
       );
     }
     return filter === 'following' ? mixed.filter((post) => follows.includes(post.author.id)) : mixed;
-  }, [filter, focusPost, follows, jobs, people, posts, show.employers, show.freelancers, t]);
+  }, [filter, focusPost, follows, jobs, people, posts, show.employers, show.freelancers, articles]);
 
   const hiring = useMemo(() => {
     const map = new Map<string, { post: FeedItem; total: number }>();
@@ -162,7 +163,7 @@ export default function Community() {
           />
           <DemoNotice messageKey="feed.source" />
           <h2 className="sr-only">{t(`feed.filter.${filter}`)}</h2>
-          {load === 'loading' || (filter === 'following' && !followsReady) ? (
+          {(filter === 'worknest' ? guideStatus === 'loading' : load === 'loading') || (filter === 'following' && !followsReady) ? (
             <div aria-busy="true" className="space-y-4">
               {[0, 1, 2].map((row) => (
                 <div key={row} className="space-y-4 rounded-lg border border-border bg-card p-5">
@@ -177,8 +178,8 @@ export default function Community() {
                 </div>
               ))}
             </div>
-          ) : load === 'error' ? (
-            <ErrorState onRetry={() => setReloadKey((key) => key + 1)} />
+          ) : (filter === 'worknest' ? guideStatus !== 'ready' : load === 'error') ? (
+            <ErrorState onRetry={filter === 'worknest' ? retryGuides : () => setReloadKey((key) => key + 1)} />
           ) : items.length === 0 ? (
             <EmptyState photo="about" title={t(filter === 'following' ? 'feed.emptyFollowing' : 'feed.empty')} />
           ) : (
@@ -208,24 +209,26 @@ export default function Community() {
         </div>
 
         <aside className="hidden min-w-0 space-y-8 xl:sticky xl:top-24 xl:block xl:self-start">
-          <section aria-labelledby="feed-guides">
-            <h2 id="feed-guides" className="text-h4">{t('landing.guides')}</h2>
-            <ul className="mt-3 space-y-3">
-              {GUIDES.map((guide) => (
-                <li key={guide.slug}>
-                  <Link
-                    to={`/blog/${guide.slug}`}
-                    className="card-lift group block overflow-hidden rounded-xl border border-border bg-card"
-                  >
-                    <Photo name={guide.photo} sizes="280px" className="aspect-[16/8] w-full" />
-                    <span className="block p-3 text-sm font-semibold leading-5 group-hover:text-primary-text">
-                      {t(guide.title)}
-                    </span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </section>
+          {articles.length > 0 && (
+            <section aria-labelledby="feed-guides">
+              <h2 id="feed-guides" className="text-h4">{t('landing.guides')}</h2>
+              <ul className="mt-3 space-y-3">
+                {articles.slice(0, 3).map((guide) => (
+                  <li key={guide.slug}>
+                    <Link
+                      to={`/blog/${guide.slug}`}
+                      className="card-lift group block overflow-hidden rounded-xl border border-border bg-card"
+                    >
+                      <GuideCover cover={guide.cover} sizes="280px" className="aspect-[16/8] w-full" />
+                      <span className="block p-3 text-sm font-semibold leading-5 [overflow-wrap:anywhere] group-hover:text-primary-text">
+                        {guide.title}
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
           {show.employers && hiring.length > 0 && (
             <section aria-labelledby="feed-hiring">
               <h2 id="feed-hiring" className="text-h4">{t('home.board.companies')}</h2>

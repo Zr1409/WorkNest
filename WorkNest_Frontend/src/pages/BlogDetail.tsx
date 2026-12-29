@@ -4,9 +4,11 @@ import { ArrowLeft, Check, Clock3, Link2, Mail } from "lucide-react";
 import SEO from "@/components/SEO";
 import { BRAND_NAME } from "@/components/common/Logo";
 import { GuideCard } from "@/components/common/GuideCard";
-import { Photo } from "@/components/common/Photo";
+import { GuideCover } from "@/components/common/GuideCover";
+import { ErrorState } from "@/components/common/ErrorState";
 import { Button } from "@/components/ui/button";
-import { AUDIENCE_LABEL, GUIDES, readMinutes } from "@/config/guides";
+import { AUDIENCE_LABEL } from "@/config/guides";
+import { useGuide, useGuides } from "@/hooks/useGuides";
 import { useLanguage } from "@/contexts/LanguageContext";
 import NotFound from "@/pages/NotFound";
 
@@ -14,11 +16,15 @@ const BlogDetail = () => {
   const { slug } = useParams();
   const { t } = useLanguage();
   const [copied, setCopied] = useState(false);
-  const guide = GUIDES.find((item) => item.slug === slug);
+  const { data: guide, status, retry } = useGuide(slug ?? "");
+  const { guides } = useGuides(3);
 
-  if (!guide) return <NotFound />;
+  if (status === "loading") return <p role="status" className="container py-14">{t("common.loading")}</p>;
+  if (status === "missing") return <NotFound />;
+  if (!guide) return <ErrorState onRetry={retry} />;
 
-  const articleTitle = t(guide.title);
+  const related = guides.filter((item) => item.slug !== slug).slice(0, 2);
+  const articleTitle = guide.title;
   const shareUrl = typeof window !== "undefined" ? window.location.href : "";
 
   const copyShareLink = async () => {
@@ -33,9 +39,9 @@ const BlogDetail = () => {
 
   return (
     <div className="bg-background">
-      <SEO title={`${articleTitle} | ${BRAND_NAME}`} description={t(guide.lead)} canonicalUrl={`/blog/${guide.slug}`} />
+      <SEO title={`${articleTitle} | ${BRAND_NAME}`} description={guide.lead} canonicalUrl={`/blog/${guide.slug}`} />
 
-      <article>
+      <article className="[overflow-wrap:anywhere]">
         <header className="border-b border-primary-100 bg-primary-50 dark:border-border dark:bg-card">
           <div className="container max-w-4xl py-8 lg:py-12">
             <nav aria-label={t("jobs.breadcrumb")} className="mb-4 text-[13px] text-muted-foreground">
@@ -64,13 +70,13 @@ const BlogDetail = () => {
               </span>
               <span className="inline-flex items-center gap-1.5 text-muted-foreground">
                 <Clock3 className="h-3.5 w-3.5" aria-hidden="true" />
-                {t("blog.readTime").replace("{n}", String(readMinutes(guide, t)))}
+                {t("blog.readTime").replace("{n}", String(guide.readMinutes))}
               </span>
             </span>
             <h1 className="text-title mt-3 max-w-[28ch] text-foreground lg:text-[2.25rem] lg:leading-[2.75rem]">
               {articleTitle}
             </h1>
-            <p className="mt-4 max-w-[60ch] text-muted-foreground sm:text-lg">{t(guide.lead)}</p>
+            <p className="mt-4 max-w-[60ch] text-muted-foreground sm:text-lg">{guide.lead}</p>
 
             <div className="mt-6 flex flex-wrap items-center gap-3">
               <Button asChild variant="outline" size="sm" className="gap-1.5 bg-card">
@@ -94,8 +100,8 @@ const BlogDetail = () => {
         </header>
 
         <div className="container max-w-4xl">
-          <Photo
-            name={guide.photo}
+          <GuideCover
+            cover={guide.cover}
             priority
             sizes="(min-width: 896px) 832px, 100vw"
             className="mt-6 aspect-[16/7] rounded-2xl border border-border/60 shadow-card sm:mt-8"
@@ -105,9 +111,9 @@ const BlogDetail = () => {
         <div className="container max-w-4xl pb-14 lg:grid lg:grid-cols-[minmax(0,1fr)_240px] lg:gap-10">
           <div className="mt-10 max-w-[68ch] space-y-8 lg:mx-0">
             {guide.sections.map(({ heading, body }, index) => (
-              <section key={heading} id={`phan-${index + 1}`} className="scroll-mt-24">
-                <h2 className="text-h3 text-foreground">{t(heading)}</h2>
-                <p className="mt-2.5 text-[17px] leading-8 text-foreground/90">{t(body)}</p>
+              <section key={index} id={`phan-${index + 1}`} className="scroll-mt-24">
+                <h2 className="text-h3 text-foreground">{heading}</h2>
+                <p className="mt-2.5 whitespace-pre-line text-[17px] leading-8 text-foreground/90">{body}</p>
               </section>
             ))}
             <p className="border-t border-border pt-4 text-caption text-muted-foreground">{t("guide.note")}</p>
@@ -119,13 +125,13 @@ const BlogDetail = () => {
               </h2>
               <ol className="mt-3 space-y-1 text-sm">
                 {guide.sections.map(({ heading }, index) => (
-                  <li key={heading}>
+                  <li key={index}>
                     <a
                       href={`#phan-${index + 1}`}
                       className="flex gap-2 rounded-lg px-2.5 py-1.5 text-muted-foreground transition-colors hover:bg-primary-50 hover:text-primary-text"
                     >
                       <span className="font-semibold tabular-nums text-primary-text">{index + 1}.</span>
-                      <span>{t(heading)}</span>
+                      <span>{heading}</span>
                     </a>
                   </li>
                 ))}
@@ -135,16 +141,18 @@ const BlogDetail = () => {
         </div>
       </article>
 
-      <section className="border-t border-border bg-card py-12 lg:py-16">
-        <div className="container max-w-4xl">
-          <h2 className="text-h3 text-foreground">{t("guide.more")}</h2>
-          <div className="mt-6 grid gap-6 sm:grid-cols-2">
-            {GUIDES.filter((item) => item !== guide).map((item) => (
-              <GuideCard key={item.slug} guide={item} />
-            ))}
+      {related.length > 0 && (
+        <section className="border-t border-border bg-card py-12 lg:py-16">
+          <div className="container max-w-4xl">
+            <h2 className="text-h3 text-foreground">{t("guide.more")}</h2>
+            <div className="mt-6 grid gap-6 sm:grid-cols-2">
+              {related.map((item) => (
+                <GuideCard key={item.slug} guide={item} />
+              ))}
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+      )}
     </div>
   );
 };

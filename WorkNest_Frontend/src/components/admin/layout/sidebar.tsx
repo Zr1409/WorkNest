@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   Award,
+  BookOpen,
   ChevronDown,
   GraduationCap,
   LogOut,
@@ -96,6 +97,11 @@ const menuGroups: { groupLabel: string; items: MenuItem[] }[] = [
         title: 'admin.nav.banners',
         icon: IconPortfolio,
         href: '/banners',
+      },
+      {
+        title: 'guide.nav',
+        icon: BookOpen,
+        href: '/guides',
       },
       {
         title: 'admin.nav.reports',

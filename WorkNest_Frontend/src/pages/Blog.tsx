@@ -3,7 +3,9 @@ import { ArrowRight, CircleHelp, CreditCard, Mail } from "lucide-react";
 import { IconSearch } from "@/components/icons";
 import { GuideCard } from "@/components/common/GuideCard";
 import { EmptyState } from "@/components/common/EmptyState";
-import { AUDIENCE_LABEL, GUIDES, type Guide, type GuideAudience } from "@/config/guides";
+import { ErrorState } from "@/components/common/ErrorState";
+import { useGuides } from "@/hooks/useGuides";
+import { AUDIENCE_LABEL, type Guide, type GuideAudience } from "@/config/guides";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { cn } from "@/lib/utils";
 
@@ -12,9 +14,9 @@ const FILTERS: Array<GuideAudience | ""> = ["", "freelancer", "client"];
 /** Bài cho "cả hai bên" hiện ở cả bộ lọc Freelancer lẫn Bên thuê. */
 const fitsAudience = (guide: Guide, audience: string) => !audience || guide.audience === audience || guide.audience === "all";
 
-/** Cẩm nang kiểu Freeio blog-v1: tiêu đề trái, hàng tab lọc + ô tìm, lưới thẻ đều nhau. Bài viết tĩnh trong mã nguồn (chưa có CMS). */
 const Blog = () => {
   const { t } = useLanguage();
+  const { guides, status, retry } = useGuides();
   const [params, setParams] = useSearchParams();
   const query = params.get("q") ?? "";
   const rawAudience = params.get("for") ?? "";
@@ -30,8 +32,8 @@ const Blog = () => {
   const needle = query.trim().toLocaleLowerCase();
   const matchesText = (guide: Guide) =>
     !needle ||
-    [guide.title, guide.lead, ...guide.sections.map((s) => s.heading)].some((key) => t(key).toLocaleLowerCase().includes(needle));
-  const list = GUIDES.filter((guide) => fitsAudience(guide, audience) && matchesText(guide));
+    [guide.title, guide.lead, ...guide.headings].some((text) => text.toLocaleLowerCase().includes(needle));
+  const list = guides.filter((guide) => fitsAudience(guide, audience) && matchesText(guide));
 
   const links = [
     { to: "/help", label: t("help.title"), icon: CircleHelp },
@@ -64,7 +66,7 @@ const Blog = () => {
         <div className="container flex flex-col gap-3 border-b border-border pt-4 md:flex-row md:items-end md:justify-between">
           <div role="tablist" aria-label={t("blog.audience")} className="flex gap-1 overflow-x-auto [scrollbar-width:none]">
             {FILTERS.map((value) => {
-              const count = GUIDES.filter((guide) => fitsAudience(guide, value)).length;
+              const count = guides.filter((guide) => fitsAudience(guide, value)).length;
               const active = audience === value;
               return (
                 <button
@@ -100,16 +102,18 @@ const Blog = () => {
 
       <section className="container py-10 lg:py-14">
         <p className="mb-5 text-sm text-muted-foreground" aria-live="polite">
-          {t("blog.count").replace("{n}", String(list.length))}
+          {status === "loading" ? t("common.loading") : status === "ready" && t("blog.count").replace("{n}", String(list.length))}
         </p>
-        {!list.length ? (
-          <EmptyState icon={<IconSearch size={24} className="h-6 w-6" />} title={t("blog.noResults")} />
+        {status === "loading" ? null : status !== "ready" ? (
+          <ErrorState onRetry={retry} />
+        ) : !list.length ? (
+          <EmptyState icon={<IconSearch size={24} className="h-6 w-6" />} title={t(guides.length ? "blog.noResults" : "blog.noArticles")} />
         ) : !audience && !needle && list.length > 1 ? (
           <div className="space-y-8">
             <div className="reveal">
               <GuideCard guide={list[0]} wide />
             </div>
-            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-2">
+            <div className={cn("grid gap-6 sm:grid-cols-2", list.length > 3 && "lg:grid-cols-3")}>
               {list.slice(1).map((guide) => (
                 <div key={guide.slug} className="reveal">
                   <GuideCard guide={guide} />
