@@ -1,12 +1,11 @@
 import { useState } from 'react';
 import { usePageSidebar } from '@/hooks/usePageSidebar';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import {
   Award,
   BookOpen,
   ChevronDown,
   GraduationCap,
-  LogOut,
   Package,
   PanelLeftClose,
   PanelLeftOpen,
@@ -32,7 +31,6 @@ import {
 } from '@/components/ui/tooltip';
 import { Button } from '@/components/ui/button';
 import { ChatbotTrainingBadge } from '@/components/admin/ChatbotTrainingBadge';
-import { useAuth } from '@/contexts/AuthContext';
 import { useLanguage } from '@/contexts/LanguageContext';
 import type { TranslationType } from '@/locales/types';
 
@@ -163,17 +161,11 @@ export function Sidebar({
   const location = useLocation();
   const sidebarRef = usePageSidebar();
   const { t } = useLanguage();
-  const { logout } = useAuth();
-  const navigate = useNavigate();
   const [openSubmenu, setOpenSubmenu] = useState<string | null>(
     'admin.nav.catalog'
   );
 
-  const handleLogout = () => {
-    logout();
-    localStorage.clear();
-    navigate('/login');
-  };
+  const toggleLabel = collapsed ? t('admin.expandSidebar') : t('admin.collapseSidebar');
 
   const toggleSubmenu = (title: string) => {
     setOpenSubmenu(openSubmenu === title ? null : title);
@@ -298,44 +290,40 @@ export function Sidebar({
 
                   const isActive = location.pathname === item.href;
 
-                  if (collapsed) {
-                    return (
-                      <Tooltip key={item.href}>
-                        <TooltipTrigger asChild>
-                          <Link
-                            to={item.href!}
-                            aria-current={isActive ? 'page' : undefined}
-                            onClick={onNavigate}
-                            className={cn(
-                              'relative flex h-10 w-full items-center justify-center rounded-lg transition-colors',
-                              isActive
-                                ? 'bg-primary-50 font-semibold text-primary-text'
-                                : 'text-foreground/80 hover:bg-primary-50/60 hover:text-primary-text'
-                            )}
-                          >
-                            {isActive && (
-                              <span className="absolute left-0 top-2 bottom-2 w-[3px] rounded-r-full bg-primary" />
-                            )}
-                            <item.icon className="h-4 w-4" />
-                            <span className="sr-only">{t(item.title as TKey)}</span>
-                            {item.href === '/chatbot' && <ChatbotTrainingBadge placement="collapsed" />}
-                          </Link>
-                        </TooltipTrigger>
-                        <TooltipContent side="right">
-                          {t(item.title as TKey)}
-                        </TooltipContent>
-                      </Tooltip>
-                    );
-                  }
-
-                  return (
+                  const link = collapsed ? (
+                    <Tooltip key={item.href}>
+                      <TooltipTrigger asChild>
+                        <Link
+                          to={item.href!}
+                          aria-current={isActive ? 'page' : undefined}
+                          onClick={onNavigate}
+                          className={cn(
+                            'relative flex h-10 w-full items-center justify-center rounded-lg transition-colors',
+                            isActive
+                              ? 'bg-primary-50 font-semibold text-primary-text'
+                              : 'text-foreground/80 hover:bg-primary-50/60 hover:text-primary-text'
+                          )}
+                        >
+                          {isActive && (
+                            <span className="absolute left-0 top-2 bottom-2 w-[3px] rounded-r-full bg-primary" />
+                          )}
+                          <item.icon className="h-4 w-4" />
+                          <span className="sr-only">{t(item.title as TKey)}</span>
+                          {item.href === '/chatbot' && <ChatbotTrainingBadge placement="collapsed" />}
+                        </Link>
+                      </TooltipTrigger>
+                      <TooltipContent side="right">
+                        {t(item.title as TKey)}
+                      </TooltipContent>
+                    </Tooltip>
+                  ) : (
                     <Link
                       key={item.href}
                       to={item.href!}
                       aria-current={isActive ? 'page' : undefined}
                       onClick={onNavigate}
                       className={cn(
-                        'relative flex items-center gap-2.5 rounded-md px-3 py-2 text-sm font-medium transition-colors',
+                        'relative flex min-w-0 flex-1 items-center gap-2.5 rounded-md px-3 py-2 text-sm font-medium transition-colors',
                         isActive
                           ? 'bg-primary font-semibold text-primary-foreground'
                           : 'text-secondary-600 hover:bg-accent hover:text-primary-text'
@@ -356,61 +344,34 @@ export function Sidebar({
                       {item.href === '/chatbot' && <ChatbotTrainingBadge placement="sidebar" />}
                     </Link>
                   );
+
+                  if (item.href !== '/' || !onToggleCollapse) return link;
+
+                  return (
+                    <div key={item.href} className={cn('flex items-center gap-1', collapsed && 'flex-col-reverse')}>
+                      {link}
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            className="h-9 w-9 shrink-0 text-muted-foreground hover:text-primary-text"
+                            onClick={onToggleCollapse}
+                            aria-label={toggleLabel}
+                            aria-expanded={!collapsed}
+                          >
+                            {collapsed ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
+                          </Button>
+                        </TooltipTrigger>
+                        <TooltipContent side="right">{toggleLabel}</TooltipContent>
+                      </Tooltip>
+                    </div>
+                  );
                 })}
               </div>
             </div>
           ))}
-        </div>
-
-        {/* Footer actions */}
-        <div className="space-y-1.5 border-t border-border p-3">
-          {onToggleCollapse && (
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              onClick={onToggleCollapse}
-              className={cn(
-                'hidden w-full text-secondary-600 hover:bg-accent hover:text-primary-text lg:inline-flex',
-                collapsed ? 'justify-center px-0' : 'justify-start'
-              )}
-              aria-label={collapsed ? t('admin.expandSidebar') : t('admin.collapseSidebar')}
-            >
-              {collapsed ? (
-                <PanelLeftOpen className="h-4 w-4" />
-              ) : (
-                <>
-                  <PanelLeftClose className="h-4 w-4" />
-                  <span>{t('admin.collapseMenu')}</span>
-                </>
-              )}
-            </Button>
-          )}
-
-          {collapsed ? (
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <button
-                  type="button"
-                  onClick={handleLogout}
-                  className="flex h-10 w-full cursor-pointer items-center justify-center rounded-md text-destructive transition-colors hover:bg-destructive/5"
-                  aria-label={t('admin.logout')}
-                >
-                  <LogOut className="h-4 w-4" />
-                </button>
-              </TooltipTrigger>
-              <TooltipContent side="right">{t('admin.logout')}</TooltipContent>
-            </Tooltip>
-          ) : (
-            <button
-              type="button"
-              onClick={handleLogout}
-              className="flex w-full cursor-pointer items-center gap-2.5 rounded-md px-3 py-2 text-sm font-medium text-destructive transition-colors hover:bg-destructive/5"
-            >
-              <LogOut className="h-4 w-4 shrink-0" />
-              <span className="truncate">{t('admin.logout')}</span>
-            </button>
-          )}
         </div>
       </div>
     </TooltipProvider>
