@@ -36,6 +36,17 @@ public final class ImageFiles {
         if (!ok) throw new BadRequestException("image.invalid");
     }
 
+    /** Chuỗi rỗng gỡ ảnh bìa. Chỉ chấp nhận ảnh Cloudinary hoặc ảnh mẫu nội bộ. */
+    public static String cover(String value) {
+        if (value == null || value.isBlank()) return null;
+        if (value.length() > 1024 || value.contains("..")
+                || !(value.matches("/assets/worknest/[a-zA-Z0-9_/-]+\\.webp")
+                || value.matches("https://res\\.cloudinary\\.com/[\\w-]+/image/upload/[\\p{L}\\p{N}_/%.~-]+\\.(?:jpg|jpeg|png|webp)"))) {
+            throw new BadRequestException("image.invalid");
+        }
+        return value;
+    }
+
     /** Thư mục do trình duyệt gửi không được trỏ vào kho CV hay ra ngoài. */
     public static String folder(String requested) {
         if (requested == null || !requested.matches("[A-Za-z0-9_-]{1,64}(/[A-Za-z0-9_-]{1,64}){0,2}")

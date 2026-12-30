@@ -1,6 +1,6 @@
 import { useEffect, useState, type ComponentType } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { ExternalLink, Star } from "lucide-react";
+import { ExternalLink, MessageSquareText, Star } from "lucide-react";
 import {
   IconBriefcase,
   IconDuration,
@@ -12,9 +12,11 @@ import {
   type WnIconProps,
 } from "@/components/icons";
 import api from "@/api/axiosConfig";
+import clientsService from "@/api/clientsService";
 import SEO from "@/components/SEO";
 import { Button } from "@/components/ui/button";
-import { RatingStars } from "@/components/common/RatingStars";
+import { SectionNav } from "@/components/common/SectionNav";
+import { ReviewCard } from "@/components/common/ReviewCard";
 import { CompanyLogo } from "@/components/common/CompanyLogo";
 import { DemoNotice } from "@/components/common/DemoNotice";
 import { useEmployerDirectory } from "@/hooks/useEmployerDirectory";
@@ -22,8 +24,7 @@ import { ErrorState } from "@/components/common/ErrorState";
 import { useDirectories } from "@/hooks/useDirectories";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { formatPrice } from "@/lib/currency";
-import { Photo } from "@/components/common/Photo";
-import { photoForCategory, photoForRole } from "@/config/assets";
+import { WorkCover } from "@/components/common/WorkCover";
 
 interface Experience {
   position: string;
@@ -77,7 +78,22 @@ interface CompletedJob {
   startDate?: string;
   endDate?: string;
   clientName?: string;
+  clientAvatar?: string;
   note?: string;
+}
+
+// Lịch sử chỉ có họ tên khách hàng. Không gán ảnh nếu danh bạ có người trùng tên.
+async function withClientAvatars(reviews: CompletedJob[]) {
+  const { data } = await clientsService.getActiveClients();
+  const avatars = new Map<string, string | undefined>();
+  for (const client of data) {
+    const name = [client.lastName?.trim(), client.firstName?.trim()].filter(Boolean).join(" ");
+    if (name) avatars.set(name, avatars.has(name) ? undefined : client.image);
+  }
+  return reviews.map((review) => ({
+    ...review,
+    clientAvatar: avatars.get(review.clientName?.trim() ?? ""),
+  }));
 }
 
 /** Liên kết do người dùng nhập: chỉ mở http(s), chặn javascript: và data:. */
@@ -117,9 +133,17 @@ const FreelancerDetail = () => {
       if (!active) return;
       const data = detail.status === "fulfilled" ? (detail.value.data as Profile | null) : null;
       if (detail.status === "rejected") console.error("Error fetching freelancer detail:", detail.reason);
-      setReviews(history.status === "fulfilled" && Array.isArray(history.value.data) ? history.value.data : []);
+      const completed: CompletedJob[] = history.status === "fulfilled" && Array.isArray(history.value.data) ? history.value.data : [];
+      setReviews(completed);
       setProfile(data);
       setLoad(data ? "ready" : "error");
+      if (data && completed.some((item) => item.clientName)) {
+        withClientAvatars(completed)
+          .then((items) => {
+            if (active) setReviews(items);
+          })
+          .catch(() => { /* Giữ chữ viết tắt khi không tải được danh bạ. */ });
+      }
     });
     return () => {
       active = false;
@@ -219,29 +243,31 @@ const FreelancerDetail = () => {
               )}
             </ol>
           </nav>
-          {/* Dải đầu trang kiểu Freeio: nền xanh nhạt, ảnh minh họa theo nghề ở bên phải (không phải ảnh của người này) */}
-          <div className="relative overflow-hidden rounded-2xl bg-primary-50 dark:bg-primary/10">
-            <Photo
-              name={photoForRole(profile.title) ?? photoForCategory(profile.categoryTitle) ?? "freelancers"}
-              sizes="(min-width: 1024px) 45vw, 100vw"
-              priority
-              className="absolute inset-y-0 right-0 hidden w-[42%] opacity-80 lg:block"
-            />
-            <div className="relative px-5 py-8 sm:px-8 lg:max-w-[58%] lg:py-12">
-              <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
+          <div className="relative overflow-hidden rounded-2xl border border-border bg-primary-50/75 shadow-card dark:bg-primary/10">
+            <WorkCover variant="freelancer" title={profile.title} category={profile.categoryTitle} />
+            <div className="relative px-5 py-6 sm:w-[63%] sm:py-8 sm:pl-6 sm:pr-3 md:w-[58%] lg:w-[52%] lg:py-12 lg:pl-8">
+              <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:gap-4 lg:gap-5">
                 <CompanyLogo
                   fit="cover"
                   src={profile.avatar}
                   name={name}
-                  className="h-24 w-24 shrink-0 rounded-full bg-card text-2xl ring-4 ring-card sm:h-28 sm:w-28"
+                  className="h-24 w-24 shrink-0 rounded-full bg-card text-2xl shadow-md ring-4 ring-card lg:h-28 lg:w-28"
                 />
-                <div className="min-w-0">
-                  <h1 className="break-words text-title">{name}</h1>
+                <div className="min-w-0 [overflow-wrap:anywhere]">
+                  <h1 className="text-title">{name}</h1>
                   {profile.title && <p className="mt-1 font-medium text-primary-text">{profile.title}</p>}
                   <p className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-sm text-foreground/80">
+                    {profile.rating ? (
+                      <span className="inline-flex items-center gap-1.5">
+                        <Star className="h-4 w-4 fill-brand-accent text-brand-accent" aria-hidden="true" />
+                        {profile.rating.toFixed(1)}
+                      </span>
+                    ) : null}
                     <span className="inline-flex items-center gap-1.5">
-                      <Star className="h-4 w-4 fill-brand-accent text-brand-accent" aria-hidden="true" />
-                      {profile.rating ? `${profile.rating.toFixed(1)} · ${t("reviews.total").replace("{count}", String(reviews.filter((item) => item.rating).length))}` : t("common.noReviews")}
+                      <MessageSquareText className="h-4 w-4 shrink-0 text-foreground/80" strokeWidth={1.75} aria-hidden="true" />
+                      {profile.rating
+                        ? t("reviews.total").replace("{count}", String(reviews.filter((item) => item.rating).length))
+                        : t("common.noReviews")}
                     </span>
                     {place && (
                       <span className="inline-flex items-center gap-1.5">
@@ -271,9 +297,9 @@ const FreelancerDetail = () => {
                 [IconProjects, t("fDetail.projectsTitle"), String(projects.length)],
               ] as [ComponentType<WnIconProps>, string, string][]
             ).map(([Icon, label, value]) => (
-              <div key={label} className="flex min-w-0 items-center gap-3 rounded-2xl border border-border bg-background p-4">
-                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary-50 text-foreground dark:bg-primary/15">
-                  <Icon size={22} className="h-[22px] w-[22px]" aria-hidden="true" />
+              <div key={label} className="flex min-w-0 items-center gap-3.5 rounded-xl border border-border bg-card p-4 shadow-card transition-colors hover:border-primary/30">
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary-50 text-primary-text ring-1 ring-inset ring-primary/15 dark:bg-primary/15">
+                  <Icon size={21} className="h-[21px] w-[21px]" aria-hidden="true" />
                 </span>
                 <span className="min-w-0">
                   <dt className="text-xs font-medium text-muted-foreground">{label}</dt>
@@ -290,28 +316,18 @@ const FreelancerDetail = () => {
 
       <div className="container grid grid-cols-[minmax(0,1fr)] gap-8 py-8 lg:grid-cols-[minmax(0,1fr)_340px] lg:py-10">
         <div className="min-w-0 space-y-6">
-          <nav aria-label={t("fDetail.about")} className="sticky top-16 z-20 -mt-2 rounded-2xl border border-border bg-card/95 px-2 shadow-xs backdrop-blur">
-            <ul className="flex gap-1 overflow-x-auto [scrollbar-width:none]">
-              {(
-                [
-                  ["about", t("fDetail.about")],
-                  ["experience", t("fDetail.experienceTitle")],
-                  ["portfolio", t("fDetail.projectsTitle")],
-                  ["education", t("fDetail.educationTitle")],
-                  ["reviews", `${t("fDetail.reviewsTitle")} (${reviews.length})`],
-                ] as const
-              ).map(([anchor, label]) => (
-                <li key={anchor} className="shrink-0">
-                  <a
-                    href={`#${anchor}`}
-                    className="inline-flex min-h-12 items-center border-b-2 border-transparent px-3 text-sm font-medium text-muted-foreground transition-colors hover:border-primary hover:text-primary-text"
-                  >
-                    {label}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </nav>
+          <SectionNav
+            label={t("fDetail.about")}
+            inset
+            useHash
+            items={[
+              ["about", t("fDetail.about")],
+              ["experience", t("fDetail.experienceTitle")],
+              ["portfolio", t("fDetail.projectsTitle")],
+              ["education", t("fDetail.educationTitle")],
+              ["reviews", `${t("fDetail.reviewsTitle")} (${reviews.length})`],
+            ]}
+          />
           <Section id="about" title={t("fDetail.about")}>
             <p className="max-w-[72ch] whitespace-pre-line break-words text-base leading-[26px] text-foreground/90">
               {profile.overview || t("fDetail.noOverview")}
@@ -417,28 +433,23 @@ const FreelancerDetail = () => {
             <Section title={t("fDetail.reviewsTitle")} empty={!reviews.length && t("fDetail.noReviews")}>
               <ul className="space-y-3">
                 {reviews.map((item, index) => (
-                  <li key={index} className="rounded-xl border border-border bg-background p-4 sm:p-5">
-                    <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1">
-                      <div className="flex min-w-0 items-center gap-3">
-                        <CompanyLogo name={item.clientName || item.projectName} className="h-10 w-10 shrink-0 rounded-full" />
-                        <h3 className="min-w-0 break-words text-[15px] font-semibold tracking-normal">{item.projectName}</h3>
-                      </div>
-                      {Boolean(item.rating) && <RatingStars rating={item.rating!} />}
-                    </div>
-                    <p className="mt-1 flex flex-wrap gap-x-4 text-[13px] text-muted-foreground">
-                      {item.clientName && <span>{item.clientName}</span>}
-                      {item.startDate && (
-                        <span>
-                          {monthYear(item.startDate)}
-                          {item.endDate && ` – ${monthYear(item.endDate)}`}
-                        </span>
-                      )}
-                      {Boolean(item.hourWork) && (
-                        <span>{t("fDetail.hoursWorked").replace("{count}", String(item.hourWork))}</span>
-                      )}
-                      {item.scope && <span>{item.scope}</span>}
-                    </p>
-                    {item.note && <p className="mt-2 max-w-[72ch] break-words text-sm leading-6">{item.note}</p>}
+                  <li key={index}>
+                    <ReviewCard
+                      reviewer={item.clientName ?? ""}
+                      avatar={item.clientAvatar}
+                      project={item.projectName}
+                      rating={item.rating ?? 0}
+                      date={item.startDate && monthYear(item.startDate) + (item.endDate ? ` – ${monthYear(item.endDate)}` : "")}
+                      comment={item.note}
+                      meta={
+                        <>
+                          {Boolean(item.hourWork) && (
+                            <span>{t("fDetail.hoursWorked").replace("{count}", String(item.hourWork))}</span>
+                          )}
+                          {item.scope && <span>{item.scope}</span>}
+                        </>
+                      }
+                    />
                   </li>
                 ))}
               </ul>
@@ -455,22 +466,22 @@ const FreelancerDetail = () => {
               </span>
               {Boolean(profile.hourlyRate) && <span className="text-sm text-muted-foreground">{t("common.perHour")}</span>}
             </p>
-          <dl className="mt-4 text-sm">
-            {facts.slice(1)
-              .filter(([, value]) => value)
-              .map(([label, value]) => {
-                const Icon = FACT_ICON[label] ?? IconProgress;
-                return (
-                <div key={label} className="flex justify-between gap-4 border-b border-border py-3 last:border-b-0">
-                  <dt className="flex shrink-0 items-center gap-2 whitespace-nowrap text-muted-foreground">
-                    <Icon size={16} className="h-4 w-4 shrink-0 text-foreground/75" aria-hidden="true" />
-                    {label}
-                  </dt>
-                  <dd className="min-w-0 break-words text-right font-medium tabular-nums">{value}</dd>
-                </div>
-                );
-              })}
-          </dl>
+            <dl className="mt-4 text-sm">
+              {facts.slice(1)
+                .filter(([, value]) => value)
+                .map(([label, value]) => {
+                  const Icon = FACT_ICON[label] ?? IconProgress;
+                  return (
+                    <div key={label} className="flex justify-between gap-4 border-b border-border py-3 last:border-b-0">
+                      <dt className="flex shrink-0 items-center gap-2 whitespace-nowrap text-muted-foreground">
+                        <Icon size={16} className="h-4 w-4 shrink-0 text-foreground/75" aria-hidden="true" />
+                        {label}
+                      </dt>
+                      <dd className="min-w-0 break-words text-right font-medium tabular-nums">{value}</dd>
+                    </div>
+                  );
+                })}
+            </dl>
             {isSelf ? (
               <Button asChild variant="outline" className="mt-5 w-full">
                 <Link to="/settingsfreelancer">{t("dashboard.editProfile")}</Link>

@@ -16,6 +16,7 @@ public class CompanyDTOResponse {
     private String companyName;
 
     private String companyImage;
+    private String coverImage;
 
     private String address;
 

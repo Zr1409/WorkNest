@@ -20,6 +20,7 @@ public class FreelancerDetailDTOResponse {
     private String name;
     private String title;
     private String avatar;
+    private String coverImage;
     private String province;
     private String ward;
     private float rating;

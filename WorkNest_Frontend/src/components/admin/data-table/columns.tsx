@@ -135,24 +135,6 @@ export const employerColumns = [
     },
   },
   {
-    accessorKey: "fromPrice",
-    header: () => tr("adm.col.priceFrom"),
-    cell: ({ row }) => row.getValue("fromPrice")
-      ? <span className="whitespace-nowrap tabular-nums">{formatVndExact(row.getValue("fromPrice"))}</span>
-      : tr("adm.none"),
-  },
-  {
-    accessorKey: "toPrice",
-    header: () => tr("adm.col.priceTo"),
-    cell: ({ row }) => row.getValue("toPrice")
-      ? <span className="whitespace-nowrap tabular-nums">{formatVndExact(row.getValue("toPrice"))}</span>
-      : tr("adm.none"),
-  },
-  {
-    accessorKey: "typePrice",
-    header: () => tr("adm.col.currency"),
-  },
-  {
     accessorKey: "jobsCount",
     header: () => tr("adm.col.jobsPosted"),
   },

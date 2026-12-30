@@ -21,6 +21,9 @@ public class Company extends AbstractEntity<Long> {
     @Column(name = "company_image")
     private String companyImage;
 
+    @Column(name = "cover_image", length = 1024)
+    private String coverImage;
+
     @Column(name = "phone_contact")
     private String phoneContact;
 

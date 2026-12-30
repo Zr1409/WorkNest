@@ -27,7 +27,6 @@ import org.springframework.stereotype.Service;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
-import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -121,16 +120,7 @@ public class ClientServiceImpl implements ClientService {
 
         // Convert to DTOs
         return companies.stream()
-                .map(company -> new CompanyDTOResponse(
-                        company.getId(),
-                        company.getCompanyName(),
-                        company.getCompanyImage(),
-                        company.getAddress(),
-                        company.getPhoneContact(),
-                        company.getIndustry(),
-                        company.getClient().getId()
-                ))
-                .collect(Collectors.toList());
+                .map(clientMapper::toCompanyResponse).toList();
     }
 
     @Override
@@ -144,16 +134,7 @@ public class ClientServiceImpl implements ClientService {
 
             List<Company> companies = companyRepository.findByClientId(client.getId());
             List<CompanyDTOResponse> companyDTOs = companies.stream()
-                    .map(company -> new CompanyDTOResponse(
-                            company.getId(),
-                            company.getCompanyName(),
-                            company.getCompanyImage(),
-                            company.getAddress(),
-                            company.getPhoneContact(),
-                            company.getIndustry(),
-                            company.getClient() != null ? company.getClient().getId() : null
-                    ))
-                    .collect(Collectors.toList());
+                    .map(clientMapper::toCompanyResponse).toList();
 
             ActiveClientDTOResponse dto = activeClientMapper.toActiveClientResponse(
                     client,
@@ -176,16 +157,7 @@ public class ClientServiceImpl implements ClientService {
 
         List<Company> companies = companyRepository.findByClientId(clientId);
         List<CompanyDTOResponse> companyDTOs = companies.stream()
-                .map(company -> new CompanyDTOResponse(
-                        company.getId(),
-                        company.getCompanyName(),
-                        company.getCompanyImage(),
-                        company.getAddress(),
-                        company.getPhoneContact(),
-                        company.getIndustry(),
-                        company.getClient() != null ? company.getClient().getId() : null
-                ))
-                .collect(Collectors.toList());
+                .map(clientMapper::toCompanyResponse).toList();
 
         List<ClientReviewDTOResponse> reviewDTOs = new ArrayList<>();
 

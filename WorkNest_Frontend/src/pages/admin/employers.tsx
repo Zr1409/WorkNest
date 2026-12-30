@@ -14,9 +14,6 @@ interface EmployerRecord {
   name?: string;
   image?: string;
   email?: string;
-  fromPrice?: number;
-  toPrice?: number;
-  typePrice?: string;
   jobsCount?: number;
   appointmentsCount?: number;
   province?: string;

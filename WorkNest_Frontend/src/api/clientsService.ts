@@ -20,6 +20,7 @@ interface ActiveClient {
         id: number;
         companyName: string;
         companyImage: string;
+        coverImage?: string | null;
         address: string;
         phoneContact: string;
         industry: string;

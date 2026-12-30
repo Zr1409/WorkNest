@@ -40,6 +40,9 @@ public class User extends AbstractEntity<Long> {
     @Size(max = 255)
     @Column(name = "image")
     private String image;
+
+    @Column(name = "cover_image", length = 1024)
+    private String coverImage;
     @OneToOne
 //    @JsonIgnore
     @JoinColumn(name = "account_id", unique = true)

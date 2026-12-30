@@ -46,6 +46,7 @@ public class FreelancerDetailServiceImpl implements FreelancerDetailService {
         dtoResponse.setTitle(freelancerExist.getUser().getTitle());
         dtoResponse.setUserId(freelancerExist.getUser().getId());
         dtoResponse.setAvatar(freelancerExist.getUser().getImage());
+        dtoResponse.setCoverImage(freelancerExist.getUser().getCoverImage());
         dtoResponse.setProvince(freelancerExist.getUser().getProvince());
         dtoResponse.setWard(freelancerExist.getUser().getWard());
         dtoResponse.setRating(rating != null ? rating : 0.0f);

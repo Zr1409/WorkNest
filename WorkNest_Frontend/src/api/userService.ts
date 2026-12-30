@@ -10,6 +10,7 @@ interface User {
     title: string;
     introduction: string;
     image: string;
+    coverImage?: string | null;
     role: string;
     status: string;
     mfaEnabled: boolean;

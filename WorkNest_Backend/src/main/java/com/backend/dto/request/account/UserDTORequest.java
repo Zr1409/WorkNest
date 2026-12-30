@@ -19,4 +19,5 @@ public class UserDTORequest {
     private String title;
     private String introduction;
     private String image;
+    private String coverImage;
 }

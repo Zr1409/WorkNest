@@ -1,12 +1,17 @@
 package com.backend.mapper.Account.client;
 
 import com.backend.dto.response.account.client.ClientDTOResponse;
+import com.backend.dto.response.account.client.CompanyDTOResponse;
 import com.backend.entity.child.account.client.Client;
+import com.backend.entity.child.account.client.Company;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 
 @Mapper(componentModel = "spring")
 public interface ClientMapper {
+
+    @Mapping(source = "client.id", target = "clientId")
+    CompanyDTOResponse toCompanyResponse(Company company);
 
     @Mapping(target = "jobsCount", expression = "java(client.getJobs().size())")
     @Mapping(target = "appointmentsCount", expression = "java(client.getAppointments().size())")

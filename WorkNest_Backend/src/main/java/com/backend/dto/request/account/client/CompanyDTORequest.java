@@ -19,6 +19,7 @@ public class CompanyDTORequest {
     private String companyName;
 
     private String companyImage;
+    private String coverImage;
 
     @NotBlank(message = "Company address is required")
     private String address;

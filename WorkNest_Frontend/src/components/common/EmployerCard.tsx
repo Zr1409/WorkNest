@@ -5,7 +5,6 @@ import { CompanyLogo } from '@/components/common/CompanyLogo';
 import { DemoTag } from '@/components/common/DemoNotice';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useEmployerDirectory } from '@/hooks/useEmployerDirectory';
-import { formatPriceRange } from '@/lib/currency';
 
 interface EmployerCardProps {
   client: ActiveClient;
@@ -72,11 +71,6 @@ export function EmployerCard({ client, open }: EmployerCardProps) {
                 ? t('companies.rating').replace('{n}', client.averageRating.toFixed(1))
                 : t('common.noReviews')}
             </span>
-            {Boolean(client.fromPrice && client.toPrice) && (
-              <span className="w-full tabular-nums">
-                {t('clients.budget')} {formatPriceRange(client.fromPrice, client.toPrice, { compact: true })}
-              </span>
-            )}
           </p>
         </div>
       </div>

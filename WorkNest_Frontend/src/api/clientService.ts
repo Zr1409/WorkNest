@@ -23,6 +23,7 @@ interface Client {
 interface Company {
     id?: number;
     companyImage: string;
+    coverImage?: string | null;
     companyName: string;
     address: string;
     phoneContact: string;
@@ -116,12 +117,10 @@ const clientService = {
         imageUrl: string
     ): Promise<ApiResponse<Company>> => {
         const current = await api.get(`/v1/companies/${companyId}`);
-        const companyData: Omit<Company, 'clientId'> = {
-            ...current.data,
-            image: imageUrl,
-        };
-
-        return clientService.updateCompany(companyId, companyData);
+        const { companyName, address, phoneContact, industry } = current.data;
+        return clientService.updateCompany(companyId, {
+            companyName, address, phoneContact, industry, companyImage: imageUrl,
+        });
     },
 
 

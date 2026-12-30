@@ -8,20 +8,24 @@ import com.backend.entity.child.account.client.Client;
 import com.backend.repository.ClientRepository;
 import com.backend.repository.CompanyRepository;
 import com.backend.service.intf.account.client.CompanyService;
+import com.backend.mapper.Account.client.ClientMapper;
+import com.backend.service.ImageFiles;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Optional;
-import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
 public class CompanyServiceImpl implements CompanyService {
 
+    private final ClientMapper clientMapper;
     private final CompanyRepository companyRepository;
     private final ClientRepository clientRepository;
 
     @Override
+    @Transactional
     public Optional<CompanyDTOResponse> update(Long id, CompanyDTORequest companyDTORequest) {
         Optional<Company> companyOptional = companyRepository.findById(id);
 
@@ -29,6 +33,9 @@ public class CompanyServiceImpl implements CompanyService {
             Company company = companyOptional.get();
             company.setCompanyName(companyDTORequest.getCompanyName());
             company.setCompanyImage(companyDTORequest.getCompanyImage());
+            if (companyDTORequest.getCoverImage() != null) {
+                company.setCoverImage(ImageFiles.cover(companyDTORequest.getCoverImage()));
+            }
             company.setAddress(companyDTORequest.getAddress());
             company.setPhoneContact(companyDTORequest.getPhoneContact());
             company.setIndustry(companyDTORequest.getIndustry());
@@ -39,24 +46,18 @@ public class CompanyServiceImpl implements CompanyService {
 
             Company updatedCompany = companyRepository.save(company);
 
-            return Optional.of(new CompanyDTOResponse(
-                    updatedCompany.getId(),
-                    updatedCompany.getCompanyName(),
-                    updatedCompany.getCompanyImage(),
-                    updatedCompany.getAddress(),
-                    updatedCompany.getPhoneContact(),
-                    updatedCompany.getIndustry(),
-                    updatedCompany.getClient() != null ? updatedCompany.getClient().getId() : null
-            ));
+            return Optional.of(clientMapper.toCompanyResponse(updatedCompany));
         }
 
         return Optional.empty();
     }
     @Override
+    @Transactional
     public CompanyDTOResponse create(CompanyDTORequest companyDTORequest) {
         Company company = new Company();
         company.setCompanyName(companyDTORequest.getCompanyName());
         company.setCompanyImage(companyDTORequest.getCompanyImage());
+        company.setCoverImage(ImageFiles.cover(companyDTORequest.getCoverImage()));
         company.setAddress(companyDTORequest.getAddress());
         company.setPhoneContact(companyDTORequest.getPhoneContact());
         company.setIndustry(companyDTORequest.getIndustry());
@@ -66,45 +67,20 @@ public class CompanyServiceImpl implements CompanyService {
 
         Company savedCompany = companyRepository.save(company);
 
-        return new CompanyDTOResponse(
-                savedCompany.getId(),
-                savedCompany.getCompanyName(),
-                savedCompany.getCompanyImage(),
-                savedCompany.getAddress(),
-                savedCompany.getPhoneContact(),
-                savedCompany.getIndustry(),
-                savedCompany.getClient() != null ? savedCompany.getClient().getId() : null
-        );
+        return clientMapper.toCompanyResponse(savedCompany);
     }
 
     @Override
     public Optional<CompanyDTOResponse> getById(Long id) {
         Optional<Company> company = companyRepository.findById(id);
-        return company.map(c -> new CompanyDTOResponse(
-                c.getId(),
-                c.getCompanyName(),
-                c.getCompanyImage(),
-                c.getAddress(),
-                c.getPhoneContact(),
-                c.getIndustry(),
-                c.getClient() != null ? c.getClient().getId() : null
-        ));
+        return company.map(clientMapper::toCompanyResponse);
     }
 
     @Override
     public List<CompanyDTOResponse> getAll() {
         List<Company> companies = companyRepository.findAll();
         return companies.stream()
-                .map(company -> new CompanyDTOResponse(
-                        company.getId(),
-                        company.getCompanyName(),
-                        company.getCompanyImage(),
-                        company.getAddress(),
-                        company.getPhoneContact(),
-                        company.getIndustry(),
-                        company.getClient() != null ? company.getClient().getId() : null
-                ))
-                .collect(Collectors.toList());
+                .map(clientMapper::toCompanyResponse).toList();
     }
 
     @Override

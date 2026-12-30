@@ -21,6 +21,7 @@ public class UserDTOResponse {
     private String title;
     private String introduction;
     private String image;
+    private String coverImage;
     private RoleUser role;
     private StatusAccount status;
     private Boolean mfaEnabled;

@@ -1,4 +1,6 @@
 import { WorkspaceHeader } from "@/components/common/WorkspaceHeader";
+import { CoverImageField } from "@/components/common/CoverImageField";
+import { uploadProfileCover, type CoverDraft } from "@/lib/profileCover";
 import { useState, useEffect, useRef, useCallback } from "react";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -34,13 +36,7 @@ import { confirmDelete } from "@/lib/confirmDelete";
 const ClientProfile = () => {
   const { t } = useLanguage();
   const [activeTab, setActiveTab] = useState("profile");
-  const [profile, setProfile] = useState<
-    User & {
-      fromPrice: number;
-      toPrice: number;
-      typePrice: string;
-    }
-  >({
+  const [profile, setProfile] = useState<User>({
     id: 0,
     firstName: "",
     lastName: "",
@@ -51,9 +47,6 @@ const ClientProfile = () => {
     introduction: "",
     image: "",
     role: "CLIENT",
-    fromPrice: 0,
-    toPrice: 0,
-    typePrice: "",
     status: "",
     mfaEnabled: false,
   });
@@ -71,6 +64,7 @@ const ClientProfile = () => {
   const [incompleteFields, setIncompleteFields] = useState<string[]>([]);
   const [loading, setLoading] = useState<boolean>(false);
   const [companyLoading, setCompanyLoading] = useState<boolean>(false);
+  const [coverDraft, setCoverDraft] = useState<CoverDraft>();
   const [uploadingImage, setUploadingImage] = useState<boolean>(false);
   const [fetching, setFetching] = useState<boolean>(true);
   const [hasCompany, setHasCompany] = useState<boolean>(false);
@@ -112,9 +106,6 @@ const ClientProfile = () => {
         ) {
           setProfile({
             ...userResponse.data,
-            fromPrice: clientResponse.data.fromPrice || 0,
-            toPrice: clientResponse.data.toPrice || 0,
-            typePrice: clientResponse.data.typePrice || "",
             mfaEnabled: clientResponse.data.mfaEnabled || false,
           });
         }
@@ -160,13 +151,6 @@ const ClientProfile = () => {
         },
         { name: t("clientProfile.f.intro"), value: profile.introduction?.trim() !== "" },
         { name: t("clientProfile.f.avatar"), value: profile.image?.trim() !== "" },
-        {
-          name: t("clientProfile.f.budget"),
-          value:
-            profile.fromPrice > 0 &&
-            profile.toPrice > 0 &&
-            profile.typePrice?.trim() !== "",
-        },
         { name: t("clientProfile.f.company"), value: hasCompany },
       ];
 
@@ -221,25 +205,14 @@ const ClientProfile = () => {
       };
       const userResponse = await userService.updateUser(userId, userUpdateData);
 
-      const budgetUpdateData = {
-        clientId: clientId,
-        fromPrice: profile.fromPrice,
-        toPrice: profile.toPrice,
-        typePrice: profile.typePrice,
-      };
-
-      const budgetResponse = await clientService.updateClientPrice(
-        budgetUpdateData
-      );
-
-      if (userResponse.status === 200 && budgetResponse.status === 200) {
+      if (userResponse.status === 200) {
         notification.success({
           message: t("common.success"),
           description: t("clientProfile.saved"),
         });
       }
     } catch (error) {
-      console.error("Error updating user data or budget:", error);
+      console.error("Error updating user data:", error);
       notification.error({
         message: t("common.error"),
         description: t("clientProfile.saveError"),
@@ -250,47 +223,54 @@ const ClientProfile = () => {
   };
 
   const handleCompanySubmit = async () => {
+    let uploadingCover = Boolean(coverDraft);
     try {
       setCompanyLoading(true);
+      const coverImage = await uploadProfileCover(coverDraft);
+      uploadingCover = false;
 
       if (hasCompany && company.id) {
         // Update existing company
         const { companyImage, companyName, address, phoneContact, industry } = company;
         const updateResponse = await clientService.updateCompany(company.id, {
           companyImage,
+          coverImage,
           companyName,
           address,
           phoneContact,
           industry,
         });
 
-        if (updateResponse.status === 200) {
+        if (updateResponse.status === 200 && updateResponse.data) {
+          setCompany(updateResponse.data);
+          setCoverDraft(undefined);
           notification.success({
             message: t("common.success"),
             description: t("clientProfile.companyUpdated"),
           });
-        }
+        } else throw new Error("Company update failed");
       } else {
         // Create new company
         const createResponse = await clientService.createCompany({
           ...company,
+          coverImage,
           clientId,
         });
 
         if (createResponse.status === 201 && createResponse.data) {
           setCompany(createResponse.data);
+          setCoverDraft(undefined);
           setHasCompany(true);
           notification.success({
             message: t("common.success"),
             description: t("clientProfile.companyAdded"),
           });
-        }
+        } else throw new Error("Company creation failed");
       }
-    } catch (error) {
-      console.error("Error saving company data:", error);
+    } catch {
       notification.error({
         message: t("common.error"),
-        description: t("clientProfile.companySaveError"),
+        description: t(uploadingCover ? "profile.coverError" : "clientProfile.companySaveError"),
       });
     } finally {
       setCompanyLoading(false);
@@ -313,6 +293,7 @@ const ClientProfile = () => {
           industry: "",
         });
         setHasCompany(false);
+        setCoverDraft(undefined);
         notification.success({
           message: t("common.success"),
           description: t("clientProfile.companyDeleted"),
@@ -697,7 +678,7 @@ const ClientProfile = () => {
                     />
                   </div>
                 </FadeInWhenVisible>
-                <FadeInWhenVisible delay={0.3}>
+                <FadeInWhenVisible delay={0.3} className="md:col-span-2">
                   <div className="space-y-2">
                     <label className="text-sm font-medium">
                       {t("clientProfile.currentTitle")}
@@ -710,64 +691,8 @@ const ClientProfile = () => {
                     />
                   </div>
                 </FadeInWhenVisible>
-                <FadeInWhenVisible delay={0.9}>
+                <FadeInWhenVisible delay={0.6} className="md:col-span-2">
                   <div className="space-y-2">
-                    <label className="text-sm font-medium">
-                      {t("clientProfile.paymentType")}
-                    </label>
-                    <select aria-label={t("clientProfile.paymentType")}
-                      className="w-full p-2 border rounded"
-                      value={profile.typePrice || ""}
-                      onChange={(e) =>
-                        setProfile({ ...profile, typePrice: e.target.value })
-                      }
-                    >
-                      <option value="">{t("clientProfile.choosePayment")}</option>
-                      <option value="HOURLY">{t("postJob.hourly")}</option>
-                      <option value="FULL">{t("postJob.fixed")}</option>
-                    </select>
-                  </div>
-                </FadeInWhenVisible>
-                <FadeInWhenVisible delay={0.7}>
-                  <div className="space-y-2">
-                    <label className="text-sm font-medium">
-                      {t("clientProfile.budgetFrom")}
-                    </label>
-                    <Input aria-label={t("clientProfile.budgetFrom")}
-                      type="number"
-                      value={profile.fromPrice || ""}
-                      onChange={(e) =>
-                        setProfile({
-                          ...profile,
-                          fromPrice: Number(e.target.value),
-                        })
-                      }
-                      placeholder={t("clientProfile.budgetFromPh")}
-                    />
-                  </div>
-                </FadeInWhenVisible>
-
-                <FadeInWhenVisible delay={0.8}>
-                  <div className="space-y-2">
-                    <label className="text-sm font-medium">
-                      {t("clientProfile.budgetTo")}
-                    </label>
-                    <Input aria-label={t("clientProfile.budgetTo")}
-                      type="number"
-                      value={profile.toPrice || ""}
-                      onChange={(e) =>
-                        setProfile({
-                          ...profile,
-                          toPrice: Number(e.target.value),
-                        })
-                      }
-                      placeholder={t("clientProfile.budgetToPh")}
-                    />
-                  </div>
-                </FadeInWhenVisible>
-
-                <FadeInWhenVisible delay={0.6}>
-                  <div className="space-y-2 md:col-span-2">
                     <label className="text-sm font-medium">{t("clientProfile.f.intro")}</label>
                     <Textarea aria-label={t("clientProfile.f.intro")}
                       value={profile.introduction || ""}
@@ -800,7 +725,7 @@ const ClientProfile = () => {
           <Card className="p-6">
             <FadeInWhenVisible>
               {/* Company Logo + Title */}
-              <div className="flex items-center justify-between mb-6">
+              <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
                   {/* Logo công ty */}
                   <div className="relative">                  
@@ -823,7 +748,7 @@ const ClientProfile = () => {
                       className="hidden"
                       accept="image/*"
                       onChange={handleCompanyFileChange}
-                      disabled={uploadingImage}
+                      disabled={uploadingImage || companyLoading}
                     />
                     <Button
                       size="icon"
@@ -832,7 +757,7 @@ const ClientProfile = () => {
                       className="absolute bottom-0 right-0 rounded-full"
                       type="button"
                       onClick={() => handleAvatarButtonClick('company')}
-                      disabled={uploadingImage}
+                      disabled={uploadingImage || companyLoading}
                     >
                       {uploadingImage ? (
                         <Loader2 className="w-4 h-4 animate-spin" />
@@ -856,7 +781,7 @@ const ClientProfile = () => {
                     variant="outline"
                     size="sm"
                     onClick={() => confirmDelete(handleDeleteCompany)}
-                    disabled={companyLoading}
+                    disabled={companyLoading || uploadingImage}
                   >
                     {companyLoading ? (
                       <Loader2 className="h-4 w-4 animate-spin" />
@@ -872,6 +797,12 @@ const ClientProfile = () => {
 
             </FadeInWhenVisible>
 
+            <CoverImageField
+              saved={company.coverImage}
+              draft={coverDraft}
+              onChange={setCoverDraft}
+              disabled={companyLoading || uploadingImage}
+            />
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <FadeInWhenVisible delay={0.1}>
@@ -949,7 +880,7 @@ const ClientProfile = () => {
                 className="hover:bg-primary-700"
                 type="button"
                 onClick={handleCompanySubmit}
-                disabled={companyLoading || !isCompanyFormValid()}
+                disabled={companyLoading || uploadingImage || !isCompanyFormValid()}
               >
                 {companyLoading ? (
                   <>

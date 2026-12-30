@@ -22,8 +22,7 @@ import {
   IconSaved,
   type WnIconProps,
 } from "@/components/icons";
-import { Photo } from "@/components/common/Photo";
-import { photoForCategory } from "@/config/assets";
+import { WorkCover } from "@/components/common/WorkCover";
 import api from "@/api/axiosConfig";
 import cvService, { CV } from "@/api/cvService";
 import { notification } from "antd";
@@ -48,6 +47,8 @@ import { getApiErrorMessage } from "@/lib/apiError";
 
 // Backend trả tên hiển thị tiếng Việt, một số API trả tên enum
 const CLOSED_STATUSES = ["Đóng", "Bị cấm", "Bản nháp", "CLOSED", "BANNED", "DRAFT"];
+
+const ACTION_BUTTON = "h-10 gap-1.5 px-1 text-[13px] min-[360px]:text-sm sm:gap-2 sm:px-4 [&_svg]:size-[18px]";
 
 interface JobDetailResponse extends JobDetailExtraFields {
   id: number;
@@ -534,7 +535,7 @@ const JobDetail = () => {
 
       <header className="bg-card pb-2">
         <div className="container flex flex-wrap items-center justify-between gap-3 pt-4">
-          <nav aria-label={t("jobs.breadcrumb")} className="min-w-0 flex-1 text-[13px] text-muted-foreground">
+          <nav aria-label={t("jobs.breadcrumb")} className="min-w-0 w-full text-[13px] text-muted-foreground sm:w-auto sm:flex-1">
             <ol className="flex min-w-0 max-w-full gap-2">
               <li className="shrink-0">
                 <Link to="/" className="hover:text-primary-text">{t("jobDetail.breadcrumbHome")}</Link>
@@ -547,48 +548,54 @@ const JobDetail = () => {
               <li aria-current="page" className="hidden min-w-0 truncate text-foreground sm:block">{job.title}</li>
             </ol>
           </nav>
-          <div className="flex shrink-0 gap-2">
-            <Button variant="ghost" size="sm" onClick={handleShare} className="gap-2">
-              <Share2 className="h-4 w-4" aria-hidden="true" />
+          <div className="grid w-full grid-flow-col auto-cols-fr gap-2 sm:w-auto sm:shrink-0">
+            <Button
+              variant="secondary"
+              onClick={handleShare}
+              className={cn(ACTION_BUTTON, "border-border-strong/70 hover:border-primary/50 hover:bg-primary-50 hover:text-primary-text")}
+            >
+              <Share2 aria-hidden="true" />
               {t("jobDetail.share")}
             </Button>
             {canApply && (
               <Button
-                variant="ghost"
-                size="sm"
+                variant="outline"
                 disabled={isExpired || isClosed}
                 aria-pressed={Boolean(jobFreelancerInfo?.saved)}
                 onClick={jobFreelancerInfo?.saved ? handleUnSaveJob : handleSaveJob}
                 className={cn(
-                  "gap-2",
-                  jobFreelancerInfo?.saved &&
-                    "border border-primary/30 bg-primary-50 font-semibold text-primary-text hover:bg-primary-100",
+                  ACTION_BUTTON,
+                  "border-primary/40",
+                  jobFreelancerInfo?.saved && "bg-primary-50 hover:bg-primary-100",
                 )}
               >
                 <IconSaved
                   size={18}
                   fill={jobFreelancerInfo?.saved ? "currentColor" : "none"}
-                  className={cn(
-                    "h-[18px] w-[18px]",
-                    jobFreelancerInfo?.saved && "fill-primary text-primary",
-                  )}
                   aria-hidden="true"
                 />
                 {jobFreelancerInfo?.saved ? t("jobDetail.saved") : t("jobDetail.save")}
               </Button>
             )}
+            {isClient == null && (
+              <ReportDialog itemId={String(id)} itemType="job" itemTitle={job.title}>
+                <Button
+                  variant="secondary"
+                  className={cn(ACTION_BUTTON, "border-destructive/30 text-destructive hover:border-destructive/60 hover:bg-destructive/5 dark:text-red-300")}
+                >
+                  <IconReport size={18} accent={false} aria-hidden="true" />
+                  {t("jobDetail.report")}
+                </Button>
+              </ReportDialog>
+            )}
           </div>
         </div>
         <div className="container pt-3">
-          {/* Dải đầu trang kiểu Freeio: nền xanh nhạt, ảnh minh họa theo lĩnh vực bên phải (không phải ảnh của bên thuê) */}
           <div className="relative overflow-hidden rounded-2xl bg-primary-50 dark:bg-primary/10">
-            <Photo
-              name={photoForCategory(job.type) ?? "jobs"}
-              sizes="(min-width: 1024px) 40vw, 100vw"
-              priority
-              className="absolute inset-y-0 right-0 hidden w-[40%] opacity-80 lg:block"
-            />
-            <div className="relative flex flex-col gap-4 px-5 py-8 sm:flex-row sm:px-8 lg:max-w-[62%] lg:py-11">
+            {job.clientId > 0 && (job.companyName || job.companyImage) && (
+              <WorkCover key={job.clientId} clientId={job.clientId} companyName={job.companyName} />
+            )}
+            <div className="relative flex flex-col gap-4 px-5 py-5 [overflow-wrap:anywhere] sm:w-[69%] sm:flex-row sm:py-8 lg:w-[62%] lg:px-8 lg:py-11">
               <CompanyLogo src={job.companyImage} name={hiringOrg} size="lg" className="h-16 w-16 shrink-0 rounded-xl border border-border/80 bg-card shadow-2xs" />
               <div className="min-w-0">
                 <h1 className="text-title">{job.title}</h1>
@@ -621,7 +628,7 @@ const JobDetail = () => {
           </div>
 
           {/* Bản giao việc: các thông số quyết định có đọc tiếp hay không */}
-          <dl className="mt-6 grid grid-cols-2 gap-x-4 gap-y-5 py-2 sm:grid-cols-3 lg:max-w-[calc(100%-360px)]">
+          <dl className="mt-6 grid grid-cols-2 gap-x-4 gap-y-5 py-2 sm:grid-cols-3 lg:min-h-[8.25rem] lg:max-w-[calc(100%-360px)]">
             {headFacts
               .filter(([, , value]) => value)
               .map(([Icon, label, value], index) => (
@@ -673,20 +680,9 @@ const JobDetail = () => {
           )}
 
           <JobDetailSections job={job} />
-
-          {isClient == null && (
-            <div className="pt-1">
-              <ReportDialog itemId={String(id)} itemType="job" itemTitle={job.title}>
-                <Button variant="ghost" size="sm" className="gap-2 text-muted-foreground hover:text-destructive">
-                  <IconReport size={16} className="h-4 w-4" aria-hidden="true" />
-                  {t("jobDetail.report")}
-                </Button>
-              </ReportDialog>
-            </div>
-          )}
         </article>
 
-        <aside className="relative z-10 min-w-0 space-y-5 lg:sticky lg:top-24 lg:-mt-[262px] lg:self-start">
+        <aside className="relative z-10 min-w-0 space-y-5 lg:sticky lg:top-24 lg:-mt-[11.25rem] lg:self-start">
           <section className="rounded-2xl border border-border bg-card p-6 shadow-lg">
             <p className="font-display text-[28px] font-extrabold leading-9 tabular-nums text-foreground">{budget}</p>
             <p className="mt-0.5 text-sm text-muted-foreground">{t("jobCard.budgetLabel")}</p>

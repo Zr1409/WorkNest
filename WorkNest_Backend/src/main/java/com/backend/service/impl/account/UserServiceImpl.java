@@ -11,7 +11,9 @@ import com.backend.exception.NotFoundException;
 import com.backend.repository.AccountRepository;
 import com.backend.repository.UserRepository;
 import com.backend.service.intf.account.UserService;
+import com.backend.service.ImageFiles;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Optional;
@@ -58,6 +60,7 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
+    @Transactional
     public UserDTOResponse update(UserDTORequest userDTORequest) {
         Long userId = userDTORequest.getId();
         User user = userRepository.findById(userId)
@@ -95,6 +98,9 @@ public class UserServiceImpl implements UserService {
         if (userDTORequest.getImage() != null) {
             user.setImage(userDTORequest.getImage());
         }
+        if (userDTORequest.getCoverImage() != null) {
+            user.setCoverImage(ImageFiles.cover(userDTORequest.getCoverImage()));
+        }
    
         User updatedUser = userRepository.save(user);
         return mapToUserDTOResponse(updatedUser);
@@ -113,6 +119,7 @@ public class UserServiceImpl implements UserService {
                 .title(user.getTitle())
                 .introduction(user.getIntroduction())
                 .image(user.getImage())
+                .coverImage(user.getCoverImage())
                 .role(user.getAccount() != null ? user.getAccount().getRole() : null)
                 .status(account.getStatus())
                 .mfaEnabled(account.getMfaEnabled())

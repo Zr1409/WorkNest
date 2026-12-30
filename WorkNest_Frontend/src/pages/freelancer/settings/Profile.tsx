@@ -1,4 +1,6 @@
 import { useState, useEffect, useRef } from "react";
+import { CoverImageField } from "@/components/common/CoverImageField";
+import { uploadProfileCover, type CoverDraft } from "@/lib/profileCover";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -41,6 +43,7 @@ const Profile = () => {
   const [loading, setLoading] = useState<boolean>(false);
   const [, setFetching] = useState<boolean>(true);
   const [uploadingImage, setUploadingImage] = useState<boolean>(false);
+  const [coverDraft, setCoverDraft] = useState<CoverDraft>();
   const [prevCategory, setPrevCategory] = useState<string>();
   const [, setAvailableSkills] = useState<Skill[]>([]);
   const [freelancerSkills, setFreelancerSkills] = useState<FreelancerSkill[]>(
@@ -254,10 +257,13 @@ const Profile = () => {
 
       profile.phoneNumber = phoneValidation.phoneNumber;
     }
+    let uploadingCover = Boolean(coverDraft);
     try {
       setLoading(true);
-
+      const coverImage = await uploadProfileCover(coverDraft);
+      uploadingCover = false;
       const userData = {
+        coverImage,
         firstName: profile.firstName,
         lastName: profile.lastName,
         phoneNumber: profile.phoneNumber,
@@ -269,28 +275,25 @@ const Profile = () => {
       };
 
       const response = await userService.updateUser(userId, userData);
+      if (response.status !== 200 || !response.data) throw new Error("Profile update failed");
+      const savedCover = response.data.coverImage;
+      setProfile((prev) => ({ ...prev, coverImage: savedCover }));
+      setCoverDraft(undefined);
 
       await handleHourlyRateUpdate();
 
-      if (response.status === 200) {
-        notification.success({
-          message: t("common.success"),
-          description: t("prof.saved"),
-        });
-        if (prevCategory != categoryName) {
-          const userInfo = JSON.parse(localStorage.getItem("userInfo") || "{}");
-          api.get(
-            "/v1/clients/notify-for-clients?freelancerId=" +
-            userInfo?.freelancerId
-          );
-        }
-        setPrevCategory(categoryName);
+      notification.success({
+        message: t("common.success"),
+        description: t("prof.saved"),
+      });
+      if (prevCategory !== categoryName) {
+        api.get("/v1/clients/notify-for-clients?freelancerId=" + freelancerId);
       }
-    } catch (error) {
-      console.error("Error updating user data:", error);
+      setPrevCategory(categoryName);
+    } catch {
       notification.error({
         message: t("common.error"),
-        description: t("clientProfile.saveError"),
+        description: t(uploadingCover ? "profile.coverError" : "clientProfile.saveError"),
       });
     } finally {
       setLoading(false);
@@ -492,6 +495,12 @@ const Profile = () => {
           </div>
         </FadeInWhenVisible>
 
+        <CoverImageField
+          saved={profile.coverImage}
+          draft={coverDraft}
+          onChange={setCoverDraft}
+          disabled={loading || uploadingImage}
+        />
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <FadeInWhenVisible delay={0.1}>
             <div className="space-y-2">
