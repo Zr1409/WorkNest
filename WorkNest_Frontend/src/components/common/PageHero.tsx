@@ -11,39 +11,35 @@ interface PageHeroProps {
   lead?: ReactNode;
   /** Tên trang hiện tại trong đường dẫn điều hướng. */
   crumb?: string;
-  /** Ô tìm kiếm hoặc hành động của trang, chạy hết bề ngang. */
   children?: ReactNode;
   compact?: boolean;
-  /** Ảnh minh họa ở nửa phải (ẩn trên điện thoại), mờ dần vào nền xanh nhạt để chữ bên trái luôn dễ đọc. */
+  /** Mặc định đặt ảnh cạnh tiêu đề để dành chỗ cho nội dung. */
   photo?: PhotoName;
-  /** Vị trí cắt ảnh trong banner dẹt, để mặt người không bị cắt ngang. */
-  photoPosition?: string;
+  photoLayout?: 'side' | 'background';
   className?: string;
 }
 
-/** Đầu trang danh bạ: khi có ảnh thì ảnh phủ nền lồng phía dưới với lớp phủ Navy giống trang chủ. */
-export function PageHero({ title, lead, crumb, children, compact = false, photo, photoPosition, className }: PageHeroProps) {
+export function PageHero({
+  title, lead, crumb, children, compact = false, photo, photoLayout = 'side', className,
+}: PageHeroProps) {
   const { t } = useLanguage();
 
   if (photo) {
+    const backdrop = photoLayout === 'background';
     return (
       <header className={cn('bg-card pb-4 pt-4', className)}>
-        {/* Banner nằm trong khung giữa, thẳng hàng với ô tìm kiếm, bộ lọc và nội dung bên dưới */}
         <div className="container">
-          <div className="relative isolate overflow-hidden rounded-3xl bg-ink text-white">
-            <div aria-hidden="true" className="hero-photo-settle absolute inset-0 -z-10">
-              <Photo
-                name={photo}
-                position={photoPosition}
-                sizes="(min-width: 1536px) 1472px, 100vw"
-                priority
-                className="absolute inset-0 h-full w-full"
-              />
-              <div className="absolute inset-0 bg-ink/65" />
-            </div>
-            <div className={cn('px-5 sm:px-8 lg:px-12', compact ? 'py-8 lg:py-11' : 'py-10 lg:py-16')}>
+          <div
+            className={cn(
+              'rounded-2xl bg-ink p-4 text-white',
+              backdrop
+                ? 'relative isolate overflow-hidden sm:px-6 lg:px-10'
+                : 'grid grid-cols-[minmax(0,1fr)_30%] gap-x-4 sm:gap-x-6 sm:pl-8 lg:grid-cols-[minmax(0,1fr)_40%] lg:gap-x-10 lg:pl-10',
+            )}
+          >
+            <div className="min-w-0 self-end py-1 sm:pt-4 lg:pt-6">
               {crumb && (
-                <nav aria-label={t('jobs.breadcrumb')} className="mb-2.5 text-caption text-white/75">
+                <nav aria-label={t('jobs.breadcrumb')} className={cn('mb-2.5 text-caption', backdrop ? 'text-white/90' : 'text-white/75')}>
                   <ol className="flex flex-wrap items-center gap-1.5">
                     <li>
                       <Link to="/" className="transition-colors hover:text-white hover:underline">
@@ -61,24 +57,44 @@ export function PageHero({ title, lead, crumb, children, compact = false, photo,
               )}
               <h1
                 className={cn(
-                  'text-reveal max-w-[22ch] font-display text-[32px] font-bold leading-[1.1] tracking-[-.03em] text-white sm:text-[40px] lg:text-[48px]',
-                  compact && 'lg:text-[40px]',
+                  'text-reveal font-display text-[28px] font-bold leading-[1.15] tracking-[-.03em] text-white [overflow-wrap:anywhere] max-[359px]:text-2xl sm:text-[36px]',
+                  compact ? 'lg:text-[40px]' : 'lg:text-[48px]',
                 )}
                 style={{ '--i': 0 } as CSSProperties}
               >
                 {title}
               </h1>
-              {lead && (
-                <p className="text-reveal mt-3 max-w-[64ch] text-[15px] leading-7 text-white/85" style={{ '--i': 1 } as CSSProperties}>
-                  {lead}
-                </p>
-              )}
-              {children && (
-                <div className="text-foreground [&_form]:shadow-lg [&_form]:ring-1 [&_form]:ring-white/15">
-                  {children}
-                </div>
-              )}
             </div>
+            <div
+              aria-hidden="true"
+              className={cn(
+                backdrop
+                  ? 'absolute inset-0 -z-10'
+                  : 'relative col-start-2 row-start-1 min-h-24 overflow-hidden rounded-xl',
+                !backdrop && (lead ? 'sm:row-span-2 lg:row-span-3' : 'lg:row-span-2'),
+              )}
+            >
+              <Photo
+                name={photo}
+                sizes={backdrop
+                  ? '(min-width: 1280px) 1248px, (min-width: 640px) 100vw, 180vw'
+                  : '(min-width: 1280px) 475px, (min-width: 1024px) 40vw, 30vw'}
+                priority
+                className="absolute inset-0"
+                imgClassName={backdrop ? 'max-sm:origin-bottom max-sm:scale-[1.8]' : undefined}
+              />
+              {backdrop && <div className="absolute inset-0 bg-ink/65" />}
+            </div>
+            {lead && (
+              <p className="text-reveal col-span-full mt-2 text-sm leading-6 text-white/85 sm:col-span-1 sm:text-[15px] sm:leading-7" style={{ '--i': 1 } as CSSProperties}>
+                {lead}
+              </p>
+            )}
+            {children && (
+              <div className="col-span-full min-w-0 text-foreground sm:pb-3 lg:col-span-1 lg:pb-6">
+                {children}
+              </div>
+            )}
           </div>
         </div>
       </header>

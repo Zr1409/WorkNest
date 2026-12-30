@@ -6,6 +6,117 @@ import { rememberReturnTo, takeReturnTo } from '../src/lib/returnTo.ts';
 import { checkFaceRegistered } from '../src/lib/faceService.ts';
 import { parseChatbotReply, parseJobLine } from '../src/lib/chatbotReply.ts';
 import { activeHomeBanners, visibleBannerMedia } from '../src/lib/homeBanners.ts';
+import { workPhotos } from '../src/config/assets.ts';
+import { followedProfiles, postFromJob } from '../src/lib/feed.ts';
+import { projectBudget, splitBudget } from '../src/lib/paymentPlan.ts';
+import { groupMilestoneTasks, taskStatusOptions } from '../src/lib/milestoneTasks.ts';
+import { deliveryFileError, deliveryAttachment } from '../src/lib/deliveryFile.ts';
+
+test('tệp bàn giao đúng định dạng, không trống và tối đa 100 MB', () => {
+  const max = 100 * 1024 * 1024;
+  assert.equal(deliveryFileError({ name: 'Bản nộp.ZIP', size: max }), undefined);
+  assert.equal(deliveryFileError({ name: 'báo cáo.docx', size: 100 }), undefined);
+  assert.equal(deliveryFileError({ name: 'ảnh.zip', size: max + 1 }), 'wp.fileTooLarge');
+  for (const [name, size] of [['x.txt', 0], ['.pdf', 4], ['x.pdf.exe', 40], ['abc', 2]]) {
+    assert.equal(deliveryFileError({ name, size }), 'wp.fileInvalid');
+  }
+});
+
+test('chỉ tải có xác thực khi đường dẫn thuộc đúng dự án và lần bàn giao', () => {
+  const key = 'd1b8d7e2-6224-4329-8c49-4177deb7a8ba';
+  const url = '/api/v1/work-projects/2/deliverables/3/file/' + key + '#name=B%E1%BA%A3n+n%E1%BB%99p.pdf';
+  assert.deepEqual(deliveryAttachment(url, 2, 3), { key, name: 'Bản nộp.pdf' });
+  assert.equal(deliveryAttachment(url, 4, 3), undefined);
+  assert.equal(deliveryAttachment(url, 2, 4), undefined);
+  assert.equal(deliveryAttachment('https://example.org' + url, 2, 3), undefined);
+  assert.equal(deliveryAttachment(url.replace(key, '../file'), 2, 3), undefined);
+});
+
+test('mỗi bên chỉ có đúng hai lựa chọn trạng thái công việc', () => {
+  assert.deepEqual(taskStatusOptions('freelancer'), ['IN_PROGRESS', 'DONE']);
+  assert.deepEqual(taskStatusOptions('client'), ['TODO', 'DONE']);
+  assert.deepEqual(taskStatusOptions('other'), []);
+});
+
+test('ghép đúng hai bước của từng mốc và giữ nguyên việc tự thêm', () => {
+  const milestones = [{ id: 3, title: 'Kiểm thử' }, { id: 4, title: 'Kiểm thử' }];
+  const execution = { milestoneId: 3, title: 'Thực hiện: kiểm thử', assigneeUserId: 2 };
+  const review = { milestoneId: 3, title: 'Rà soát: kiểm thử', assigneeUserId: 3 };
+  const extra = [{ title: review.title }, { milestoneId: 3, title: 'Rà soát: tài liệu' }];
+  const groups = groupMilestoneTasks(milestones, [review, ...extra, { ...execution, milestoneId: 4 }, execution]);
+  assert.deepEqual(groups.steps.get(3), { execution, review });
+  assert.equal(groups.steps.get(4).review, undefined);
+  assert.deepEqual(groups.extra, extra);
+});
+
+test('cho phép nộp trực tiếp mốc đang làm và mốc đã làm xong, khóa các mốc khác', () => {
+  const rows = ['PENDING', 'IN_PROGRESS', 'IN_PROGRESS', 'SUBMITTED', 'APPROVED'].map((status, id) =>
+    ({ id, status, title: 'Kiểm thử' }));
+  const tasks = ['TODO', 'IN_PROGRESS', 'DONE', 'DONE', 'DONE'].map((status, milestoneId) =>
+    ({ status, milestoneId, title: 'Thực hiện: kiểm thử' }));
+  assert.deepEqual(groupMilestoneTasks(rows, tasks).ready, [rows[1], rows[2]]);
+  tasks[1].status = 'TODO';
+  tasks[2].status = 'TODO';
+  assert.deepEqual(groupMilestoneTasks(rows, tasks).ready, []);
+});
+
+test('lấy đúng tổng tiền của tin đã đăng dù mức tối đa cao hơn', () => {
+  const milestones = [20, 50, 30].map((percent) => ({ title: 'Mốc', percent, amount: 60000 * percent }));
+  const job = { fromPrice: 4000000, toPrice: 8000000, milestones };
+  assert.equal(projectBudget(job), 6000000);
+  assert.deepEqual(splitBudget(milestones, 8000000), [1600000, 4000000, 2400000]);
+  assert.deepEqual(splitBudget(milestones, 8000001), [1600000, 4000001, 2400000]);
+  assert.equal(projectBudget({ ...job, fromPrice: 6000001 }), null);
+  assert.equal(projectBudget({ ...job, toPrice: 5999999 }), null);
+});
+
+test('chặn tạo dự án khi kế hoạch bị thiếu hoặc sai tỷ lệ', () => {
+  const job = { fromPrice: 1000, toPrice: 5000 };
+  assert.equal(projectBudget(job), null);
+  assert.equal(projectBudget({ ...job, milestones: [] }), null);
+  assert.equal(projectBudget({ ...job, milestones: [{title:'A', percent:100}] }), null);
+  assert.equal(projectBudget({ ...job, milestones: [{title:'A', percent:50, amount:2000}] }), null);
+  assert.equal(projectBudget({ ...job, milestones: [{title:'A', percent:50, amount:1000}, {title:'B', percent:50, amount:3000}] }), null);
+  assert.equal(projectBudget({ ...job, milestones: [{title:'A', amount:2000}, {title:'B', amount:3000}] }), 5000);
+});
+
+test('theo dõi dùng mã bên thuê và vẫn hiện công ty chưa có bài đăng', () => {
+  const clients = [{ clientId: 12, companies: [{ id: 49, companyName: 'Studio', companyImage: '/logo.webp' }] }];
+  const [company] = followedProfiles(['company:12'], clients, [], []);
+  assert.equal(company.name, 'Studio');
+  assert.equal(company.image, '/logo.webp');
+  assert.equal(company.to, '/companies/12');
+  assert.deepEqual(followedProfiles([], clients, [], []), []);
+});
+
+test('danh sách theo dõi tách riêng người và công ty trùng mã, không lặp theo số tin', () => {
+  const job = postFromJob({ id: 10, title: 'Design', client: { id: 2 }, companyName: 'Studio' });
+  const people = [{ id: 2, name: 'Mai' }];
+  const profiles = followedProfiles(['person:2', 'company:2', 'company:2'], [], people, [job, job]);
+  assert.deepEqual(profiles.map(({ name, to }) => [name, to]), [['Mai', '/freelancers/2'], ['Studio', '/companies/2']]);
+  assert.deepEqual(followedProfiles(['person:2'], [], people, [job]).map((p) => p.name), ['Mai']);
+});
+
+test('ảnh tin tuyển dụng ưu tiên nội dung công việc hơn nhóm ngành', () => {
+  const category = 'Sản xuất video & Chỉnh sửa phim';
+  assert.equal(workPhotos('Chỉnh sửa ảnh cưới chuyên nghiệp', category)[0], 'bride');
+  assert.equal(workPhotos('Biên tập video highlight đám cưới', category)[0], 'timeline');
+  assert.equal(workPhotos('Chỉnh sửa ảnh sự kiện', category)[0], 'studio');
+  assert.equal(workPhotos('Sáng tác nhạc nền cho game')[0], 'audio');
+});
+
+test('ảnh hồ sơ phân biệt chuyên môn, dùng ảnh ngành hoặc ảnh chung khi thiếu dữ liệu', () => {
+  assert.equal(workPhotos('Backend Developer')[0], 'code');
+  assert.equal(workPhotos('Data Engineer')[0], 'data');
+  assert.equal(workPhotos('Mobile Developer')[0], 'mobile');
+  assert.equal(workPhotos('UI/UX Designer', 'Thiết kế đồ họa')[0], 'mobile');
+  assert.equal(workPhotos('Thiết kế bộ nhận diện thương hiệu')[0], 'design');
+  assert.equal(workPhotos('Studio ảnh cưới và thời trang')[0], 'bride');
+  assert.equal(workPhotos('Game Development')[0], 'controller');
+  assert.equal(workPhotos(undefined, 'Thiết kế đồ họa')[0], 'design');
+  assert.equal(workPhotos(undefined, undefined, 'companies')[0], 'companies');
+  assert.equal(workPhotos()[0], 'jobs');
+});
 
 const ad = {
   id: 1, status: true, title: 'WorkNest', image: 'https://example.org/banner.webp',

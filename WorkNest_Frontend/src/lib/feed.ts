@@ -1,3 +1,5 @@
+import type { ActiveClient } from '@/api/clientsService';
+
 /*
  * Bảng tin gồm bài do client/freelancer tự đăng (bảng community_posts, GET /v1/community/posts) và các mục dựng từ
  * nội dung đã có: tin tuyển đang mở, phần giới thiệu trong hồ sơ, bài cẩm nang. Không tự viết bài thay cho công ty hay người dùng.
@@ -42,6 +44,44 @@ export interface FeedPerson {
   description?: string;
   categoryName?: string;
   skills?: string[];
+}
+
+/** Danh sách theo dõi dùng mã hồ sơ, kể cả khi tác giả chưa có bài hay tin tuyển. */
+export function followedProfiles(
+  targets: string[],
+  clients: ActiveClient[],
+  people: FeedPerson[],
+  posts: FeedItem[],
+): FeedItem['author'][] {
+  const authors = new Map(posts.map((post) => [post.author.id, post.author]));
+  for (const client of clients) {
+    const company = client.companies?.[0];
+    const id = `company:${client.clientId}`;
+    authors.set(id, {
+      id, kind: 'company', to: `/companies/${client.clientId}`,
+      name: company?.companyName || [client.lastName, client.firstName].filter(Boolean).join(' '),
+      image: company?.companyImage || client.image,
+      detail: company?.industry || client.title,
+    });
+  }
+  for (const person of people) {
+    const id = `person:${person.id}`;
+    authors.set(id, {
+      id, kind: 'person', to: `/freelancers/${person.id}`,
+      name: person.name, image: person.avatar, detail: person.categoryName,
+    });
+  }
+  authors.set('worknest', {
+    id: 'worknest', kind: 'worknest', name: 'WorkNest', to: '/blog', image: '/assets/worknest/brand/worknest-mark.webp',
+  });
+  return [...new Set(targets)].flatMap<FeedItem['author']>((id) => {
+    const author = authors.get(id);
+    if (author) return [author];
+    const match = /^(company|person):([1-9]\d*)$/.exec(id);
+    if (!match) return [];
+    const kind = match[1] === 'company' ? 'company' : 'person';
+    return [{ id, kind, name: '', to: kind === 'company' ? `/companies/${match[2]}` : `/freelancers/${match[2]}` }];
+  });
 }
 
 export function postFromJob(job: FeedJob): FeedItem | null {

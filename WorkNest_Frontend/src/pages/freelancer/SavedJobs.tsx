@@ -1,7 +1,6 @@
 import { WorkspaceHeader } from "@/components/common/WorkspaceHeader";
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Trash2 } from "lucide-react";
 import { IconDeadline, IconSaved, IconSearch } from "@/components/icons";
 import { notification } from "antd";
 import api from "@/api/axiosConfig";
@@ -11,7 +10,7 @@ import { EmptyState } from "@/components/common/EmptyState";
 import { ErrorState } from "@/components/common/ErrorState";
 import { Photo } from "@/components/common/Photo";
 import { Price } from "@/components/common/Price";
-import { photoForCategory } from "@/config/assets";
+import { workPhotos } from "@/config/assets";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { cn, formatRemainingTime } from "@/lib/utils";
 
@@ -212,7 +211,7 @@ function SavedGrid({ list, onRemove }: { list: SavedJobItem[]; onRemove: (job: S
           >
             {/* Ảnh minh họa theo lĩnh vực, không phải ảnh của bên thuê */}
             <Photo
-              name={photoForCategory(job.jobType) ?? "jobs"}
+              name={workPhotos(job.title, job.jobType)[0]}
               sizes="(min-width: 1280px) 25vw, (min-width: 640px) 50vw, 100vw"
               className={cn("aspect-[16/10]", expired && "grayscale")}
               imgClassName="transition-transform duration-500 motion-safe:group-hover:scale-[1.04]"
@@ -222,9 +221,9 @@ function SavedGrid({ list, onRemove }: { list: SavedJobItem[]; onRemove: (job: S
               onClick={() => onRemove(job)}
               aria-label={`${t("jobCard.unsave")}: ${job.title}`}
               title={t("jobCard.unsave")}
-              className="absolute right-3 top-3 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-card/95 text-foreground shadow-sm transition-colors hover:bg-destructive hover:text-destructive-foreground"
+              className="absolute right-3 top-3 z-10 flex h-10 w-10 items-center justify-center rounded-full border border-rose-200 bg-rose-50 text-rose-600 shadow-sm transition-colors hover:bg-rose-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 dark:border-rose-400/40 dark:bg-card dark:text-rose-400 dark:hover:bg-rose-950"
             >
-              <Trash2 className="h-4 w-4" aria-hidden="true" />
+              <IconSaved size={20} fill="currentColor" aria-hidden="true" />
             </button>
             <div className="flex flex-1 flex-col p-5">
               {job.jobType && <span className="text-[13px] text-muted-foreground">{job.jobType}</span>}

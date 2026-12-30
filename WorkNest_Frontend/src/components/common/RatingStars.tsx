@@ -22,32 +22,34 @@ export function RatingStars({
 }: RatingStarsProps) {
   const { t } = useLanguage();
   const safeRating = Math.max(0, Math.min(max, Number(rating) || 0));
-  const rounded = Math.round(safeRating);
+  const value = safeRating.toFixed(1);
   const iconSize = size === 'sm' ? 'h-3.5 w-3.5' : 'h-4 w-4';
 
   return (
     <div
-      className={cn('inline-flex items-center gap-1.5 text-sm', className)}
-      aria-label={t("rating.aria").replace("{value}", safeRating.toFixed(1)).replace("{max}", String(max))}
+      className={cn('inline-flex items-center gap-1.5 text-sm text-foreground', className)}
+      aria-label={t("rating.aria").replace("{value}", value).replace("{max}", String(max))}
       {...props}
     >
       <div className="inline-flex items-center gap-0.5">
-        {Array.from({ length: max }).map((_, idx) => (
-          <Star
-            key={idx}
-            className={cn(
-              iconSize,
-              idx < rounded
-                ? 'fill-warning text-warning'
-                : 'fill-muted text-border-strong'
-            )}
-            aria-hidden="true"
-          />
-        ))}
+        {Array.from({ length: max }, (_, idx) => {
+          const fill = Math.min(1, Math.max(0, Number(value) - idx));
+          return (
+            <span key={idx} className={cn('relative inline-flex', iconSize)} aria-hidden="true">
+              {fill < 1 && <Star className="h-full w-full fill-border-strong text-border-strong" />}
+              {fill > 0 && (
+                <Star
+                  className="absolute inset-0 h-full w-full fill-warning text-warning"
+                  style={fill < 1 ? { clipPath: `inset(0 ${(1 - fill) * 100}% 0 0)` } : undefined}
+                />
+              )}
+            </span>
+          );
+        })}
       </div>
       {showValue && (
-        <span className="font-semibold text-foreground tabular-nums">
-          {safeRating.toFixed(1)}
+        <span className="font-semibold tabular-nums">
+          {value}
         </span>
       )}
       {count !== undefined && (

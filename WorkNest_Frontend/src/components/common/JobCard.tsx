@@ -74,6 +74,20 @@ export function JobCard({
   // Nhãn chỉ dành cho tin mẫu mượn tên thương hiệu thật; các tin mẫu khác ghi chung một dòng ở trang
   const borrowed = Boolean(sampleCompany(companyLogo)?.brandId);
 
+  const locationInfo = location && (
+    <span className="inline-flex min-w-0 items-center gap-1.5" title={location}>
+      <IconLocation size={16} className="text-foreground/75" aria-hidden="true" />
+      <span className="truncate">{location}</span>
+    </span>
+  );
+  const postedInfo = postedAt && (
+    <span className="inline-flex shrink-0 items-center gap-1.5">
+      <IconCalendarPosted size={16} className="text-foreground/75" aria-hidden="true" />
+      {postedAt}
+    </span>
+  );
+
+  const saveBesideBudget = variant === 'row' && !wide;
   const saveButton = onToggleSave && (
     <button
       type="button"
@@ -85,18 +99,14 @@ export function JobCard({
       aria-pressed={isSaved}
       aria-label={`${isSaved ? t('jobCard.unsave') : t('jobCard.save')}: ${title}`}
       className={cn(
-        'bookmark-btn absolute right-2.5 top-3 z-10 inline-flex h-10 w-10 items-center justify-center rounded-full transition-[color,background-color,transform] duration-micro motion-safe:active:scale-90',
+        'bookmark-btn z-10 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border shadow-xs transition-[color,background-color,border-color,transform] duration-micro focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card motion-safe:active:scale-90',
+        saveBesideBudget ? 'relative' : 'absolute right-3 top-3',
         isSaved
-          ? 'bg-primary-50 text-primary ring-1 ring-primary/25 hover:bg-primary-100'
-          : 'text-muted-foreground hover:bg-primary-50/70 hover:text-primary-text',
+          ? 'border-rose-200 bg-rose-50 text-rose-600 hover:bg-rose-100 dark:border-rose-400/40 dark:bg-rose-400/10 dark:text-rose-400 dark:hover:bg-rose-400/20'
+          : 'border-input bg-card text-muted-foreground hover:border-rose-300 hover:bg-rose-50 hover:text-rose-600 dark:hover:border-rose-400/50 dark:hover:bg-rose-400/10 dark:hover:text-rose-400',
       )}
     >
-      <IconSaved
-        size={20}
-        fill={isSaved ? 'currentColor' : 'none'}
-        className={cn('h-5 w-5 transition-colors', isSaved && 'fill-primary text-primary')}
-        aria-hidden="true"
-      />
+      <IconSaved size={20} fill={isSaved ? 'currentColor' : 'none'} aria-hidden="true" />
     </button>
   );
 
@@ -109,7 +119,7 @@ export function JobCard({
         )}
         {...props}
       >
-        <div className={cn('flex gap-3.5', onToggleSave && 'pr-9')}>
+        <div className={cn('flex gap-3.5', onToggleSave && 'pr-10')}>
           <CompanyLogo src={companyLogo} name={companyName} size="lg" className="rounded-xl border border-border/80 bg-card shadow-2xs transition-transform duration-card ease-spring motion-safe:group-hover:scale-105" />
           <div className="min-w-0">
             <h3 className="line-clamp-2 font-display text-[16px] font-bold leading-snug tracking-tight text-foreground">
@@ -123,12 +133,22 @@ export function JobCard({
             </p>
           </div>
         </div>
-        {(location || jobType) && (
-          <p className="mt-4 truncate text-xs font-medium text-foreground/75" title={location}>
-            {[location, jobType].filter(Boolean).join(' · ')}
-          </p>
+        {(location || postedAt || jobType) && (
+          <div className="mt-4 flex flex-col gap-1.5 text-[13px] text-muted-foreground">
+            {(location || postedAt) && (
+              <p className="flex items-center gap-4">
+                {locationInfo}
+                {postedInfo}
+              </p>
+            )}
+            {jobType && (
+              <p className="flex items-center gap-1.5" title={jobType}>
+                <IconBriefcase size={16} className="text-foreground/75" aria-hidden="true" />
+                <span className="truncate">{jobType}</span>
+              </p>
+            )}
+          </div>
         )}
-        {postedAt && <p className="mt-1 text-xs text-muted-foreground">{postedAt}</p>}
         {skills.length > 0 && (
           <div className="mt-3 flex flex-wrap gap-1.5">
             {skills.slice(0, 3).map((skill) => (
@@ -171,7 +191,7 @@ export function JobCard({
       <CompanyLogo src={companyLogo} name={companyName} size="lg" className="h-14 w-14 rounded-xl border border-border/80 bg-card sm:h-16 sm:w-16" />
 
       <div className={cn('flex min-w-0 flex-1 flex-col gap-3 sm:flex-row sm:justify-between sm:gap-6', wide && 'md:items-stretch')}>
-        <div className="min-w-0 pr-9 sm:pr-0">
+        <div className={cn('min-w-0', wide && onToggleSave && 'pr-11 sm:pr-0')}>
           <h3 className="line-clamp-2 text-[17px] font-semibold leading-6 tracking-normal">
             {/* after:inset-0 biến cả dòng thành vùng bấm mà không lồng nút vào trong thẻ a */}
             <Link to={href ?? `/jobs/${id}`} className="after:absolute after:inset-0 hover:text-primary-text">
@@ -183,24 +203,14 @@ export function JobCard({
             {borrowed && <DemoTag />}
           </p>
           <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-muted-foreground">
-            {location && (
-              <span className="inline-flex min-w-0 items-center gap-1.5">
-                <IconLocation size={16} className="h-4 w-4 shrink-0 text-foreground/75" aria-hidden="true" />
-                <span className="truncate">{location}</span>
-              </span>
-            )}
+            {locationInfo}
             {jobType && (
               <span className="inline-flex items-center gap-1.5">
                 <IconBriefcase size={16} className="h-4 w-4 shrink-0 text-foreground/75" aria-hidden="true" />
                 {jobType}
               </span>
             )}
-            {postedAt && (
-              <span className="inline-flex items-center gap-1.5">
-                <IconCalendarPosted size={16} className="h-4 w-4 shrink-0 text-foreground/75" aria-hidden="true" />
-                {postedAt}
-              </span>
-            )}
+            {postedInfo}
           </p>
           {description && (
             <p className="mt-2 line-clamp-2 max-w-[72ch] text-sm leading-6 text-muted-foreground">{description}</p>
@@ -226,7 +236,7 @@ export function JobCard({
 
         {wide ? (
           <div className="flex shrink-0 flex-col gap-1 border-t border-border pt-3 sm:w-56 sm:border-l sm:border-t-0 sm:pl-6 sm:pt-0 sm:text-right">
-            <span className="text-[20px] font-bold leading-7 tabular-nums text-foreground sm:mt-8 [&_span]:text-inherit">
+            <span className={cn('text-[20px] font-bold leading-7 tabular-nums text-foreground [&_span]:text-inherit', onToggleSave ? 'sm:mt-10' : 'sm:mt-8')}>
               {budgetText ?? <Price amount={minBudget} maxAmount={maxBudget} compact />}
             </span>
             <span className="text-[13px] text-muted-foreground">{t('jobCard.budgetLabel')}</span>
@@ -245,10 +255,13 @@ export function JobCard({
             </span>
           </div>
         ) : (
-          <div className="flex shrink-0 flex-wrap items-baseline gap-x-4 gap-y-1 sm:w-52 sm:flex-col sm:items-end sm:pr-10 sm:text-right">
-            <span className="text-[15px] font-semibold tabular-nums text-nest-text [&_span]:text-inherit">
-              {budgetText ?? <Price amount={minBudget} maxAmount={maxBudget} compact />}
-            </span>
+          <div className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-1 sm:w-52 sm:flex-col sm:items-end sm:text-right">
+            <div className={cn('inline-flex max-w-full items-center gap-2.5', onToggleSave && 'sm:-mt-2')}>
+              {saveButton}
+              <span className="min-w-0 text-[15px] font-semibold tabular-nums text-nest-text sm:min-w-[6.5rem] [&_span]:text-inherit">
+                {budgetText ?? <Price amount={minBudget} maxAmount={maxBudget} compact />}
+              </span>
+            </div>
             {deadline && <span className="text-[13px] tabular-nums text-muted-foreground">{deadline}</span>}
             {status && <StatusBadge status={status} size="sm" />}
             {/* Cả thẻ đã là liên kết; nhãn này chỉ báo hiệu hành động, không phải nút riêng */}
@@ -262,7 +275,7 @@ export function JobCard({
         )}
       </div>
 
-      {saveButton}
+      {wide && saveButton}
     </article>
   );
 }

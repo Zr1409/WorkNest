@@ -25,6 +25,7 @@ interface Activity {
  * Các bài trên cùng màn hình gộp vào một lần đọc, tối đa 100 bài mỗi lần.
  */
 let state: Activity = { viewer: null, follows: [], followsReady: false, stats: new Map() };
+let followRevision = 0;
 const listeners = new Set<() => void>();
 let queued = new Set<string>();
 let scheduled = false;
@@ -44,12 +45,14 @@ const subscribe = (notify: () => void) => {
 async function readSummary(targets: string[]) {
   const { viewer } = state;
   if (!viewer) return;
+  const revision = followRevision;
   const { data } = await api.get('/v1/community/summary', { params: { targets: targets.join(',') } });
   // Đã đổi tài khoản trong lúc chờ thì bỏ kết quả cũ
   if (state.viewer !== viewer) return;
   const stats = new Map(state.stats);
   (data.stats as PostStat[]).forEach((stat) => stats.set(stat.target, stat));
-  set({ viewer, stats, follows: data.follows, followsReady: true });
+  // Phản hồi thống kê cũ không được ghi đè thao tác theo dõi vừa lưu.
+  set({ viewer, stats, follows: revision === followRevision ? data.follows : state.follows, followsReady: true });
 }
 
 function request(target?: string) {
@@ -81,6 +84,7 @@ export function useFeedActivity(target?: string) {
   const current = useSyncExternalStore(subscribe, () => state);
   const signedIn = session.status === 'verified';
   const viewer = session.status === 'checking' ? null : signedIn ? `user:${userInfo?.userId}` : 'guest';
+  const sameViewer = current.viewer === viewer;
 
   useEffect(() => {
     if (!viewer) return;
@@ -100,7 +104,14 @@ export function useFeedActivity(target?: string) {
     try {
       const url = `/v1/community/${kind}?target=${encodeURIComponent(id)}`;
       await (on ? api.put(url) : api.delete(url));
-      await readSummary(kind === 'likes' ? [id] : []);
+      if (state.viewer !== viewer) return;
+      if (kind === 'follows') {
+        followRevision++;
+        const follows = on ? [...new Set([...state.follows, id])] : state.follows.filter((item) => item !== id);
+        set({ ...state, follows, followsReady: true });
+      } else {
+        await readSummary([id]);
+      }
     } catch (error) {
       console.error('Error saving community activity:', error);
       notification.error({ message: t('feed.actionFailed') });
@@ -113,9 +124,9 @@ export function useFeedActivity(target?: string) {
     busy,
     signedIn,
     signIn,
-    follows: current.follows,
-    followsReady: current.followsReady,
-    stat: target ? current.stats.get(target) : undefined,
+    follows: sameViewer ? current.follows : [],
+    followsReady: sameViewer && current.followsReady,
+    stat: sameViewer && target ? current.stats.get(target) : undefined,
     refresh: request,
     toggleLike: (id: string) => save('likes', id, !current.stats.get(id)?.liked),
     toggleFollow: (id: string) => save('follows', id, !current.follows.includes(id)),

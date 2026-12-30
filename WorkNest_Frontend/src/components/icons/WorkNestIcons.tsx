@@ -209,9 +209,7 @@ export const IconApplications = createIcon('IconApplications', (a) => (
 
 /** Việc đã lưu */
 export const IconSaved = createIcon('IconSaved', () => (
-  <>
-    <path d="M6 4.75A2.25 2.25 0 0 1 8.25 2.5h7.5A2.25 2.25 0 0 1 18 4.75v16.1a.65.65 0 0 1-1.02.53L12 17.85l-4.98 3.53A.65.65 0 0 1 6 20.85z" />
-  </>
+  <path d="M12 6.4C8.8 1.55 2.25 3.4 2.25 9c0 3.86 3.67 7.27 9.1 11.19a1.1 1.1 0 0 0 1.3 0C18.08 16.27 21.75 12.86 21.75 9 21.75 3.4 15.2 1.55 12 6.4Z" />
 ));
 
 /** Dự án của tôi / Dự án đã thực hiện */

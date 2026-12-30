@@ -208,7 +208,7 @@ const Jobs = () => {
 
   return (
     <div className="bg-background">
-      <PageHero compact crumb={t("jobs")} title={t("SearchforFreelancejobs")}>
+      <PageHero compact photo="laptop" photoLayout="background" crumb={t("jobs")} title={t("SearchforFreelancejobs")}>
           {/* key: ô nhập theo lại URL khi bấm quay lại hoặc xóa một điều kiện */}
           <SearchBar
             key={`${query.keyword}|${query.location}|${query.categories.join()}`}
@@ -453,7 +453,7 @@ function SearchBar({ query, options, change }: { query: Query; options: Options;
           ...(many && !category ? {} : { category: category ? [category] : [] }),
         });
       }}
-      className="mt-6 grid grid-cols-1 gap-2 rounded-xl bg-card p-2 text-foreground min-[430px]:grid-cols-2 md:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_minmax(0,0.8fr)_auto]"
+      className="mt-6 grid grid-cols-1 gap-2 rounded-xl bg-card p-2 text-foreground min-[430px]:grid-cols-[1.15fr_1fr] md:grid-cols-[minmax(0,1.6fr)_minmax(11.5rem,1fr)_minmax(9rem,0.8fr)_auto]"
     >
       <input
         type="search"
@@ -461,7 +461,7 @@ function SearchBar({ query, options, change }: { query: Query; options: Options;
         placeholder={t("jobs.searchPlaceholder")}
         value={keyword}
         onChange={(e) => setKeyword(e.target.value)}
-        className={cn(FIELD, "min-[430px]:col-span-2 md:col-span-1")}
+        className={cn(FIELD, "text-ellipsis min-[430px]:col-span-2 md:col-span-1")}
       />
       <select
         aria-label={t("jobs.filter.category")}
@@ -489,7 +489,7 @@ function SearchBar({ query, options, change }: { query: Query; options: Options;
           </option>
         ))}
       </select>
-      <Button type="submit" className="min-[430px]:col-span-2 h-11 px-7 md:col-span-1">
+      <Button type="submit" className="min-[430px]:col-span-2 h-11 px-7 md:col-span-1 md:px-4 lg:px-7">
         {t("Search")}
       </Button>
     </form>

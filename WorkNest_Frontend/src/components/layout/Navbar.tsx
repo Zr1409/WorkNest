@@ -57,6 +57,12 @@ import { directoriesFor } from '@/routes/access';
 import { isActive as isItemActive, workspaceFor } from '@/config/workspaceNav';
 import type { NavGroup, NavItem } from '@/config/workspaceNav';
 
+const topNavClass =
+  'nav-underline relative inline-flex h-12 items-center whitespace-nowrap px-3 text-[14.5px] font-medium text-foreground transition-colors duration-150 hover:text-primary-text';
+
+const matchesNavPath = (pathname: string, to: string) =>
+  pathname === to || (to !== '/' && pathname.startsWith(`${to}/`));
+
 interface NavLinkProps {
   to: string;
   children: React.ReactNode;
@@ -67,7 +73,7 @@ interface NavLinkProps {
 
 const NavLink = ({ to, children, onClick, muted = false }: NavLinkProps) => {
   const location = useLocation();
-  const isActive = !muted && (location.pathname === to || location.pathname.startsWith(`${to}/`));
+  const isActive = !muted && matchesNavPath(location.pathname, to);
 
   return (
     <Link
@@ -75,12 +81,7 @@ const NavLink = ({ to, children, onClick, muted = false }: NavLinkProps) => {
       onClick={onClick}
       aria-current={isActive ? 'page' : undefined}
       data-active={isActive || undefined}
-      className={cn(
-        'relative inline-flex h-10 items-center whitespace-nowrap rounded-lg px-3 text-[14.5px] font-medium transition-colors duration-150',
-        isActive
-          ? 'bg-primary-50 font-semibold text-primary-text'
-          : 'text-foreground hover:bg-primary-50/70 hover:text-primary-text'
-      )}
+      className={topNavClass}
     >
       <span>{children}</span>
     </Link>
@@ -97,15 +98,10 @@ const ManageMenu = ({ groups, active }: { groups: NavGroup[]; active?: NavItem }
         <button
           type="button"
           data-active={Boolean(active) || undefined}
-          className={cn(
-            'group relative inline-flex h-10 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg px-3 text-[14.5px] font-medium transition-colors duration-150',
-            active
-              ? 'bg-primary-50 font-semibold text-primary-text'
-              : 'text-foreground hover:bg-primary-50/70 hover:text-primary-text'
-          )}
+          className={cn(topNavClass, 'group cursor-pointer gap-1.5')}
         >
           <span>{t('nav.manage')}</span>
-          <ChevronDown className="h-3.5 w-3.5 text-muted-foreground transition-transform duration-150 group-data-[state=open]:rotate-180" />
+          <ChevronDown className="h-3.5 w-3.5 transition-transform duration-150 group-data-[state=open]:rotate-180" />
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent
@@ -298,7 +294,7 @@ const Navbar = () => {
     children: React.ReactNode;
     icon?: React.ComponentType<{ className?: string }>;
   }) => {
-    const isActive = managed ? managed.to === to : location.pathname === to;
+    const isActive = managed ? managed.to === to : matchesNavPath(location.pathname, to);
 
     return (
       <Link
@@ -308,7 +304,7 @@ const Navbar = () => {
         className={cn(
           'flex min-h-[44px] items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition-colors',
           isActive
-            ? 'bg-primary/10 font-semibold text-primary-text'
+            ? 'font-semibold text-primary-text'
             : 'text-foreground/85 hover:bg-accent hover:text-foreground'
         )}
       >
@@ -320,7 +316,7 @@ const Navbar = () => {
             )}
           />
         )}
-        <span>{children}</span>
+        <span className={cn(isActive && 'underline decoration-[3px] underline-offset-[6px]')}>{children}</span>
       </Link>
     );
   };

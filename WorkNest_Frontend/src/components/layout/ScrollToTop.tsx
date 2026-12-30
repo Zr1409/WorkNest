@@ -40,16 +40,16 @@ const ScrollToTop = () => {
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: 12 }}
           transition={{ duration: 0.18 }}
-          className="fixed bottom-24 right-5 z-40 hidden sm:block"
+          className="fixed bottom-[5.5rem] right-6 z-40 hidden sm:flex"
         >
           <Button
             onClick={scrollToTop}
             variant="outline"
             size="icon"
-            className="h-10 w-10 rounded-full border-border-strong bg-surface-elevated shadow-md hover:border-primary/40 hover:text-primary-text"
+            className="h-12 w-12 rounded-full border-border bg-surface-elevated shadow-lg hover:border-primary/40 hover:text-primary-text [&_svg]:size-5"
             aria-label={t("common.scrollTop")}
           >
-            <ArrowUp className="h-4 w-4" />
+            <ArrowUp aria-hidden="true" />
           </Button>
         </motion.div>
       )}

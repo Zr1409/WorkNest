@@ -481,6 +481,13 @@
     transform: scaleX(0);
     transition: transform var(--dur-base) var(--ease-out);
   }
+  .nav-underline[data-active='true'] {
+    @apply font-semibold text-primary-text;
+  }
+  .nav-underline[data-active='true']::after {
+    height: 3px;
+    background: currentColor;
+  }
   .nav-underline:hover::after,
   .nav-underline:focus-visible::after,
   .nav-underline[data-active='true']::after {

@@ -4,6 +4,21 @@ import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { useLanguage } from "@/contexts/LanguageContext";
 
+export function ClearFiltersButton({ onClear, className }: { onClear: () => void; className?: string }) {
+  const { t } = useLanguage();
+  return (
+    <Button
+      type="button"
+      variant="outline"
+      onClick={onClear}
+      leftIcon={<RotateCcw aria-hidden="true" />}
+      className={cn('border-primary/50 bg-primary-50 px-3.5 hover:bg-primary-100', className)}
+    >
+      {t("common.clearFilter")}
+    </Button>
+  );
+}
+
 export interface FilterChipItem {
   key: string;
   label: React.ReactNode;

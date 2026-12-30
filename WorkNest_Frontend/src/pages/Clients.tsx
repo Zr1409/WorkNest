@@ -9,6 +9,7 @@ import { EmployerCard } from "@/components/common/EmployerCard";
 import { useEmployerDirectory } from "@/hooks/useEmployerDirectory";
 import { EmptyState } from "@/components/common/EmptyState";
 import { ErrorState } from "@/components/common/ErrorState";
+import { ClearFiltersButton } from "@/components/common/FilterBar";
 import { Pagination } from "@/components/common/Pagination";
 import { PageHero } from "@/components/common/PageHero";
 import { useLanguage } from "@/contexts/LanguageContext";
@@ -155,7 +156,7 @@ const Clients = () => {
               placeholder={t("clients.searchPlaceholder")}
               className={cn(FIELD, "flex-[1_1_260px]")}
             />
-            <Button type="submit" className="h-11 flex-1 px-7 sm:flex-none">
+            <Button type="submit" className="h-11 flex-1 px-4 sm:flex-none sm:px-7">
               {t("Search")}
             </Button>
             <Button
@@ -164,7 +165,7 @@ const Clients = () => {
               aria-expanded={showFilters}
               aria-controls="company-filters"
               onClick={() => setShowFilters(!showFilters)}
-              className="h-11 gap-2 text-foreground lg:hidden"
+              className="h-11 gap-2 px-3 aria-expanded:bg-primary-50 lg:hidden"
             >
               <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
               {t("jobs.filters")}
@@ -214,29 +215,23 @@ const Clients = () => {
       </div>
 
       <div className="container py-8">
-        <div className="mb-4 flex min-h-[44px] flex-wrap items-center justify-between gap-2">
-          <h2 aria-live="polite" className="text-lg font-semibold tabular-nums">
+        <div className="mb-4 flex min-h-[44px] flex-wrap items-center gap-3">
+          <h2 aria-live="polite" className="mr-auto text-lg font-semibold tabular-nums max-sm:flex-1 max-sm:text-balance max-[379px]:text-base">
             {load === "ready" ? t("companies.count").replace("{n}", String(results.length)) : t("nav.clients")}
           </h2>
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-            {(filterCount > 0 || keyword) && (
-              <button type="button" onClick={clear} className="min-h-11 text-sm text-primary-text hover:underline">
-                {t("common.clearFilter")}
-              </button>
-            )}
-            <select
-              aria-label={t("employers.sort")}
-              value={sort}
-              onChange={(e) => set("sort", e.target.value === "openings" ? "" : e.target.value)}
-              className="h-11 rounded-md border border-input bg-card px-3 text-base sm:text-sm"
-            >
-              {SORTS.map((key) => (
-                <option key={key} value={key}>
-                  {t(`employers.sort.${key}`)}
-                </option>
-              ))}
-            </select>
-          </div>
+          {(filterCount > 0 || keyword) && <ClearFiltersButton onClear={clear} />}
+          <select
+            aria-label={t("employers.sort")}
+            value={sort}
+            onChange={(e) => set("sort", e.target.value === "openings" ? "" : e.target.value)}
+            className={cn(FIELD, "text-base sm:w-auto sm:text-sm")}
+          >
+            {SORTS.map((key) => (
+              <option key={key} value={key}>
+                {t(`employers.sort.${key}`)}
+              </option>
+            ))}
+          </select>
         </div>
 
         {load === "loading" ? (
@@ -258,11 +253,7 @@ const Clients = () => {
             icon={<Search className="h-6 w-6" />}
             title={t("clients.emptyTitle")}
             description={t("clients.emptyDesc")}
-            action={
-              <Button variant="outline" onClick={clear}>
-                {t("common.clearFilter")}
-              </Button>
-            }
+            action={<ClearFiltersButton onClear={clear} />}
           />
         ) : (
           <>

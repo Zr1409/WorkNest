@@ -54,7 +54,7 @@ export function FeedPost({
 }) {
   const { t } = useLanguage();
   const { sampleCompany } = useEmployerDirectory();
-  const { busy, follows, stat, signedIn, signIn, refresh, toggleLike, toggleFollow } = useFeedActivity(item.id);
+  const { busy, follows, followsReady, stat, signedIn, signIn, refresh, toggleLike, toggleFollow } = useFeedActivity(item.id);
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(item.body ?? '');
@@ -173,7 +173,7 @@ export function FeedPost({
             variant="ghost"
             aria-pressed={following}
             aria-label={`${t(following ? 'feed.following' : 'feed.follow')}: ${author.name}`}
-            disabled={busy}
+            disabled={!followsReady || busy}
             onClick={() => toggleFollow(author.id)}
             className="shrink-0 gap-1.5 px-2 text-primary-text"
           >

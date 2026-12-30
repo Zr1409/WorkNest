@@ -17,7 +17,7 @@ const Footer = () => {
       <div className="container py-12">
         <div className="grid grid-cols-2 gap-x-6 gap-y-10 md:grid-cols-[1.4fr_1fr_1fr_1fr]">
           <div className="col-span-2 space-y-3 md:col-span-1">
-            <Logo size="md" inverted showTagline />
+            <Logo size="md" inverted />
             <p className="max-w-xs text-sm leading-relaxed">{t('footer.tagline')}</p>
             <p className="text-sm">
               <a href="tel:+84358768117" className="block tabular-nums hover:text-white">

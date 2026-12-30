@@ -2,6 +2,7 @@ import * as React from 'react';
 import { Card } from '@/components/ui/card';
 import { CompanyLogo } from './CompanyLogo';
 import { RatingStars } from './RatingStars';
+import { useLanguage } from '@/contexts/LanguageContext';
 import { cn } from '@/lib/utils';
 
 export interface ReviewCardProps extends React.HTMLAttributes<HTMLDivElement> {
@@ -14,9 +15,6 @@ export interface ReviewCardProps extends React.HTMLAttributes<HTMLDivElement> {
   meta?: React.ReactNode;
 }
 
-/**
- * Thẻ đánh giá chuẩn WorkNest Solid Blue: avatar, tên người đánh giá, số sao, ngày, dự án và nội dung nhận xét.
- */
 export function ReviewCard({
   reviewer,
   avatar,
@@ -28,40 +26,26 @@ export function ReviewCard({
   className,
   ...props
 }: ReviewCardProps) {
+  const { t } = useLanguage();
   return (
-    <Card className={cn('p-5', className)} {...props}>
-      <div className="flex items-start gap-3.5">
-        <CompanyLogo
-          fit="cover"
-          src={avatar}
-          name={reviewer || project}
-          className="h-11 w-11 shrink-0 rounded-full"
-        />
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="min-w-0">
-              <p className="truncate font-display text-[15px] font-semibold text-foreground">
-                {reviewer}
-              </p>
-              {project && (
-                <p className="truncate text-xs font-medium text-muted-foreground">{project}</p>
-              )}
-            </div>
-            <div className="flex items-center gap-2">
-              <RatingStars rating={rating} size="sm" />
-              {date && (
-                <span className="text-xs tabular-nums text-muted-foreground">{date}</span>
-              )}
-            </div>
-          </div>
-          {comment && (
-            <p className="mt-2.5 text-sm leading-relaxed text-foreground/90 whitespace-pre-line break-words">
-              {comment}
-            </p>
-          )}
-          {meta && <div className="mt-2.5 text-xs text-muted-foreground">{meta}</div>}
+    <Card className={cn('rounded-xl bg-background p-4 shadow-none sm:p-5', className)} {...props}>
+      <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+        <div className="flex min-w-0 items-center gap-3">
+          <CompanyLogo src={avatar} name={reviewer || project} fit="cover" className="h-10 w-10 rounded-full" />
+          <h3 className="min-w-0 break-words text-[15px] font-semibold tracking-normal">{project || reviewer}</h3>
         </div>
+        {rating > 0 ? (
+          <RatingStars rating={rating} className="shrink-0 text-warning-700 dark:text-warning" />
+        ) : (
+          <span className="text-sm text-muted-foreground">{t('common.noReviews')}</span>
+        )}
       </div>
+      <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 break-words text-[13px] text-muted-foreground">
+        {reviewer && project && <span className="min-w-0">{reviewer}</span>}
+        {date && <span>{date}</span>}
+        {meta}
+      </div>
+      {comment && <p className="mt-2 max-w-[72ch] whitespace-pre-line break-words text-sm leading-6">{comment}</p>}
     </Card>
   );
 }

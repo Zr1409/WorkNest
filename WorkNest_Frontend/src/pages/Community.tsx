@@ -7,6 +7,7 @@ import { DemoNotice } from '@/components/common/DemoNotice';
 import { EmptyState } from '@/components/common/EmptyState';
 import { ErrorState } from '@/components/common/ErrorState';
 import { FeedPost } from '@/components/community/FeedPost';
+import { FollowingList } from '@/components/community/FollowingList';
 import { PostComposer } from '@/components/community/PostComposer';
 import { useGuides } from '@/hooks/useGuides';
 import { GuideCover } from '@/components/common/GuideCover';
@@ -26,7 +27,7 @@ const POST_PAGE = 50;
 export default function Community() {
   const { t, language } = useLanguage();
   const { guides: articles, status: guideStatus, retry: retryGuides } = useGuides();
-  const { follows, followsReady } = useFeedActivity();
+  const { follows, followsReady, busy, toggleFollow } = useFeedActivity();
   const [params, setParams] = useSearchParams();
   const [jobs, setJobs] = useState<FeedJob[]>([]);
   const show = useDirectories();
@@ -133,7 +134,7 @@ export default function Community() {
         <div className="min-w-0 lg:sticky lg:top-24 lg:self-start">
           <h1 className="text-title text-balance lg:text-2xl lg:leading-8">{t('feed.title')}</h1>
           <p className="mt-2 text-sm text-muted-foreground">{t('feed.lead')}</p>
-          <div role="group" aria-label={t('feed.filter')} className="mt-4 flex gap-1 overflow-x-auto [scrollbar-width:none] lg:flex-col">
+          <div role="group" aria-label={t('feed.filter')} className="mt-4 flex flex-wrap gap-1 lg:flex-col">
             {filters.map((key) => (
               <button
                 key={key}
@@ -155,6 +156,9 @@ export default function Community() {
         </div>
 
         <div className="min-w-0 max-w-[720px] space-y-4">
+          {filter === 'following' && followsReady && follows.length > 0 && (
+            <FollowingList targets={follows} people={people} posts={items} busy={busy} onUnfollow={toggleFollow} />
+          )}
           <PostComposer
             onCreated={(post) => {
               setPosts((current) => [post, ...current]);
@@ -180,6 +184,8 @@ export default function Community() {
             </div>
           ) : (filter === 'worknest' ? guideStatus !== 'ready' : load === 'error') ? (
             <ErrorState onRetry={filter === 'worknest' ? retryGuides : () => setReloadKey((key) => key + 1)} />
+          ) : filter === 'following' && follows.length > 0 && items.length === 0 ? (
+            <p className="py-4 text-center text-sm text-muted-foreground">{t('feed.noFollowingPosts')}</p>
           ) : items.length === 0 ? (
             <EmptyState photo="about" title={t(filter === 'following' ? 'feed.emptyFollowing' : 'feed.empty')} />
           ) : (
@@ -188,6 +194,7 @@ export default function Community() {
                 <FeedPost
                   key={item.id}
                   item={item}
+                  showFollow={filter !== 'following'}
                   onChanged={(post) => setPosts((current) => current.map((p) => (p.id === post.id ? post : p)))}
                   onDeleted={(id) => setPosts((current) => current.filter((p) => p.id !== id))}
                 />

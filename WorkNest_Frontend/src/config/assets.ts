@@ -5,6 +5,16 @@
 const ROOT = '/assets/worknest';
 
 export const PHOTOS = {
+    code: { path: 'fields/code', width: 960, height: 1200, position: '48% 46%' },
+    laptop: { path: 'fields/laptop', width: 960, height: 640, position: '50% 95%' },
+    computer: { path: 'fields/computer', width: 960, height: 1280, position: '57% 54%' },
+    studio: { path: 'fields/studio', width: 960, height: 1440, position: '50% 30%' },
+    bride: { path: 'fields/bride', width: 960, height: 1440, position: '36% 30%' },
+    flowers: { path: 'fields/flowers', width: 960, height: 641, position: '38% 50%' },
+    controller: { path: 'fields/controller', width: 960, height: 641, position: '50% 85%' },
+    timeline: { path: 'fields/timeline', width: 960, height: 1200, position: '50% 38%' },
+    audio: { path: 'fields/audio', width: 960, height: 640, position: '50% 47%' },
+    palette: { path: 'fields/palette', width: 960, height: 960, position: '50% 74%' },
     hero: { path: 'homepage/hero/freelancer-at-studio', width: 960, height: 640, position: '55% 40%', hd: true },
     development: { path: 'jobs/categories/development', width: 960, height: 641, position: '55% 40%' },
     design: { path: 'jobs/categories/design', width: 960, height: 742, position: '50% 55%' },
@@ -72,22 +82,60 @@ export function photoForCategory(vietnameseTitle?: string): PhotoName | undefine
     return vietnameseTitle ? CATEGORY_RULES.find(([rule]) => rule.test(vietnameseTitle))?.[1] : undefined;
 }
 
-/** Chức danh trong hồ sơ là chữ tự do, thường bằng tiếng Anh. Không khớp thì không gán ảnh. */
+/** Ưu tiên công việc cụ thể trước nhóm ngành. Ví dụ, chỉnh ảnh cưới có thể nằm trong nhóm video. */
 const ROLE_RULES: Array<[RegExp, PhotoName]> = [
-    [/\bmobile\b|android|\bios\b|flutter/i, 'mobile'],
-    [/developer|engineer|devops|lập trình/i, 'development'],
-    [/designer|ui\/ux|thiết kế/i, 'design'],
-    [/photograph|nhiếp ảnh/i, 'photography'],
-    [/video/i, 'video'],
-    [/translat|dịch/i, 'language'],
-    [/writer|editor|content|viết/i, 'writing'],
+    [/nhạc|âm thanh|music|audio|podcast/i, 'audio'],
+    [/video|phim|quay dựng|cinema/i, 'video'],
+    [/ảnh cưới|đám cưới|wedding|bridal/i, 'bride'],
+    [/photograph|nhiếp ảnh|chụp ảnh|chỉnh sửa ảnh|retouch/i, 'photography'],
+    [/\b(game|gaming|unity)\b|trò chơi/i, 'controller'],
+    [/phân tích nghiệp vụ|quản lý dự án|product manager|project management|business (analyst|consulting)/i, 'management'],
+    [/tuyển dụng|nhân sự|recruit|\bhr\b/i, 'employer'],
     [/\bseo\b/i, 'seo'],
-    [/market/i, 'marketing'],
-    [/data|analyst|phân tích/i, 'data'],
-    [/manager|quản lý/i, 'management'],
-    [/recruit|\bhr\b|tuyển dụng/i, 'employer'],
+    [/marketing|quảng cáo|social media/i, 'marketing'],
+    [/biên dịch|phiên dịch|dịch thuật|dịch sách|translat|interpreter/i, 'language'],
+    [/writer|editor|content|viết|biên tập sách/i, 'writing'],
+    [/financial|fintech|thanh toán|payment|kế toán/i, 'finance'],
+    [/data|analytics|dữ liệu|phân tích/i, 'data'],
+    [/backend|front[- ]?end|devops|bảo mật|cybersecurity|lập trình/i, 'development'],
+    [/\b(ui|ux|mobile|android|ios|flutter)\b|giao diện|wireframe|di động/i, 'mobile'],
+    [/thiết kế|đồ họa|design|illustrat|logo/i, 'design'],
+    [/developer|engineer|software|phần mềm|saas|hệ thống|product development|system admin|cntt|chatbot/i, 'development'],
+    [/travel|du lịch|đặt phòng/i, 'guideScope'],
+    [/e-?commerce|retail|thương mại điện tử/i, 'jobs'],
+    [/giảng dạy|tutor|teacher|giáo dục/i, 'guideApply'],
+    [/consulting|tư vấn|điều hành|manager/i, 'management'],
 ];
 
-export function photoForRole(title?: string): PhotoName | undefined {
-    return title ? ROLE_RULES.find(([rule]) => rule.test(title))?.[1] : undefined;
+// Ảnh chính, ảnh cận cảnh và ảnh bổ sung cho bìa doanh nghiệp.
+type WorkPhotos = readonly [PhotoName, PhotoName, PhotoName];
+const FIELD_PHOTOS: Partial<Record<PhotoName, WorkPhotos>> = {
+    development: ['code', 'guideApply', 'laptop'],
+    design: ['design', 'palette', 'mobile'],
+    marketing: ['marketing', 'seo', 'about'],
+    seo: ['seo', 'writing', 'marketing'],
+    writing: ['writing', 'language', 'candidate'],
+    language: ['language', 'guideApply', 'writing'],
+    video: ['timeline', 'video', 'audio'],
+    photography: ['studio', 'photography', 'palette'],
+    bride: ['bride', 'studio', 'flowers'],
+    mobile: ['mobile', 'computer', 'code'],
+    controller: ['controller', 'code', 'computer'],
+    audio: ['audio', 'timeline', 'writing'],
+    data: ['data', 'code', 'management'],
+    finance: ['finance', 'guideApply', 'data'],
+    management: ['management', 'guideApply', 'companies'],
+    employer: ['employer', 'guideApply', 'companies'],
+    customerCare: ['support', 'office', 'companies'],
+    guideScope: ['guideScope', 'guideFeedback', 'jobs'],
+    guideApply: ['guideApply', 'language', 'candidate'],
+    companies: ['companies', 'office', 'together'],
+    jobs: ['jobs', 'writing', 'seo'],
+};
+
+export function workPhotos(title?: string, category?: string, fallback: PhotoName = 'jobs'): WorkPhotos {
+    const field = ROLE_RULES.find(([rule]) => title && rule.test(title))?.[1]
+        ?? photoForCategory(category ?? title)
+        ?? fallback;
+    return FIELD_PHOTOS[field] ?? [field, 'guideApply', 'companies'];
 }

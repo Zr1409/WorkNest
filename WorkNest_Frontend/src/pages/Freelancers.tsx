@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { CompanyLogo } from "@/components/common/CompanyLogo";
 import { EmptyState } from "@/components/common/EmptyState";
 import { ErrorState } from "@/components/common/ErrorState";
+import { ClearFiltersButton } from "@/components/common/FilterBar";
 import { Pagination } from "@/components/common/Pagination";
 import { PageHero } from "@/components/common/PageHero";
 import { DemoNotice } from "@/components/common/DemoNotice";
@@ -122,7 +123,7 @@ const Freelancers = () => {
 
   return (
     <div className="bg-background">
-      <PageHero compact photo="freelancers" photoPosition="60% 12%" crumb={t("freelancers")} title={t("SearchFreelancer")}>
+      <PageHero compact photo="about" crumb={t("freelancers")} title={t("SearchFreelancer")}>
           <form
             role="search"
             key={params.get("keyword") || ""}
@@ -138,9 +139,9 @@ const Freelancers = () => {
               defaultValue={params.get("keyword") || ""}
               aria-label={t("freelancers.searchLabel")}
               placeholder={t("freelancers.searchPlaceholder")}
-              className={cn(FIELD, "flex-[1_1_260px]")}
+              className={cn(FIELD, "flex-[1_1_260px] text-ellipsis")}
             />
-            <Button type="submit" className="h-11 flex-1 px-7 sm:flex-none">
+            <Button type="submit" className="h-11 flex-1 px-4 sm:flex-none sm:px-7">
               {t("Search")}
             </Button>
             <Button
@@ -149,7 +150,7 @@ const Freelancers = () => {
               aria-expanded={showFilters}
               aria-controls="people-filters"
               onClick={() => setShowFilters(!showFilters)}
-              className="h-11 gap-2 lg:hidden"
+              className="h-11 gap-2 px-3 aria-expanded:bg-primary-50 lg:hidden"
             >
               <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
               {t("jobs.filters")}
@@ -162,7 +163,10 @@ const Freelancers = () => {
         <div className="container py-3">
           <div
             id="people-filters"
-            className={cn("grid-cols-2 gap-2 lg:flex lg:flex-wrap lg:items-center", showFilters ? "grid" : "hidden")}
+            className={cn(
+              "grid-cols-2 gap-2 lg:grid lg:grid-cols-[1.3fr_1.3fr_1.4fr_1.25fr_1fr_1fr]",
+              showFilters ? "grid" : "hidden",
+            )}
           >
             {selects.map(({ key, label, all, values }) => (
               <select
@@ -170,7 +174,7 @@ const Freelancers = () => {
                 aria-label={label}
                 value={params.get(key) || ""}
                 onChange={(e) => set(key, e.target.value)}
-                className={cn(FIELD, "h-10 text-sm font-medium lg:w-auto lg:min-w-[150px] lg:max-w-[220px]")}
+                className={cn(FIELD, "h-10 text-sm font-medium max-[399px]:col-span-2")}
               >
                 <option value="">{all}</option>
                 {values.map((value) => (
@@ -184,7 +188,7 @@ const Freelancers = () => {
               aria-label={t("freelancers.minRating")}
               value={params.get("rating") || ""}
               onChange={(e) => set("rating", e.target.value)}
-              className={cn(FIELD, "h-10 text-sm font-medium lg:w-auto lg:min-w-[150px]")}
+              className={cn(FIELD, "h-10 text-sm font-medium max-[399px]:col-span-2")}
             >
               <option value="">{t("freelancers.anyRating")}</option>
               {["4.5", "4", "3"].map((value) => (
@@ -204,7 +208,7 @@ const Freelancers = () => {
                 placeholder={key === "min" ? t("freelancers.priceFrom") : t("freelancers.priceTo")}
                 onBlur={(e) => e.currentTarget.value !== (params.get(key) || "") && set(key, e.currentTarget.value)}
                 onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
-                className={cn(FIELD, "h-10 text-sm lg:w-36")}
+                className={cn(FIELD, "h-10 text-sm")}
               />
             ))}
           </div>
@@ -212,16 +216,14 @@ const Freelancers = () => {
       </div>
 
       <div className="container py-8">
-        <div className="mb-4 flex min-h-[44px] flex-wrap items-center justify-between gap-2">
-          <h2 aria-live="polite" className="text-lg font-semibold tabular-nums">
+        <div className="mb-4 flex min-h-[44px] flex-wrap items-center gap-3">
+          <h2 aria-live="polite" className="mr-auto text-lg font-semibold tabular-nums">
             {load === "ready" ? t("people.count").replace("{n}", String(results.length)) : t("freelancers")}
           </h2>
-          <div className="flex flex-wrap items-center gap-3">
-            {(filterCount > 0 || params.get("keyword")) && (
-              <button type="button" onClick={() => setParams({})} className="text-sm text-primary-text hover:underline">
-                {t("common.clearFilter")}
-              </button>
-            )}
+          {(filterCount > 0 || params.get("keyword")) && (
+            <ClearFiltersButton onClear={() => setParams({})} className="h-10" />
+          )}
+          <div className="flex flex-wrap items-center gap-3 max-sm:w-full">
             <div className="inline-flex rounded-lg border border-border bg-card p-0.5" role="group">
               {([["", LayoutGrid, "people.viewGrid"], ["list", List, "people.viewList"]] as const).map(([value, Icon, label]) => (
                 <button
@@ -249,7 +251,7 @@ const Freelancers = () => {
               aria-label={t("jobs.sort")}
               value={params.get("sort") || ""}
               onChange={(e) => set("sort", e.target.value)}
-              className={cn(FIELD, "h-10 w-auto text-sm")}
+              className={cn(FIELD, "h-10 w-auto text-sm max-sm:flex-1")}
             >
               <option value="">{t("people.sortRating")}</option>
               <option value="rate-asc">{t("people.sortRateAsc")}</option>
@@ -267,11 +269,7 @@ const Freelancers = () => {
             icon={<IconProfile size={24} className="h-6 w-6" />}
             title={t("freelancers.empty.notFound")}
             description={t("freelancers.notFoundDesc")}
-            action={
-              <Button variant="outline" onClick={() => setParams({})}>
-                {t("common.clearFilter")}
-              </Button>
-            }
+            action={<ClearFiltersButton onClear={() => setParams({})} />}
           />
         ) : (
           <>
