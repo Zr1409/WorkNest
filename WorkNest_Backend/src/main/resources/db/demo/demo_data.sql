@@ -434,7 +434,7 @@ INSERT INTO `client` (id, user_id) VALUES (19,47);
 INSERT INTO `client` (id, user_id) VALUES (20,48);
 INSERT INTO `client` (id, user_id) VALUES (21,49);
 INSERT INTO `client` (id, user_id) VALUES (22,50);
-INSERT INTO `client_review` (`id`, `note`, `rating`) VALUES (7,'Ứng viên hoàn thành công việc xuất sắc, đúng yêu cầu.',4.5);
+INSERT INTO `client_review` (`id`, `note`, `rating`) VALUES (7,'Ứng viên hoàn thành công việc xuất sắc, đúng yêu cầu.',5);
 INSERT INTO `company` (`id`, `industry`, `address`, `company_image`, `company_name`, `phone_contact`, `client_id`) VALUES (1,'Công nghệ phần mềm','Đà Nẵng','https://res.cloudinary.com/dbjx8pcci/image/upload/v1756201206/IBM_hjei2f.png','Công ty Công nghệ IBM','0911001100',1);
 INSERT INTO `company` (`id`, `industry`, `address`, `company_image`, `company_name`, `phone_contact`, `client_id`) VALUES (2,'Giải pháp phần mềm & Backend','Cần Thơ','https://res.cloudinary.com/dbjx8pcci/image/upload/v1756199849/NVIDIA_zswcyy.jpg','Công ty Phát triển NVIDIA','0911002200',2);
 INSERT INTO `company` (`id`, `industry`, `address`, `company_image`, `company_name`, `phone_contact`, `client_id`) VALUES (3,'Quản lý dự án CNTT','Hồ Chí Minh','https://res.cloudinary.com/dbjx8pcci/image/upload/v1756260276/MT_rmnmjl.jpg','Tập đoàn Dự án MT','0911003300',3);
@@ -846,7 +846,7 @@ INSERT INTO `freelancer_job_answers` (`id`, `freelancer_job_id`, `question_id`, 
 INSERT INTO `freelancer_job_answers` (`id`, `freelancer_job_id`, `question_id`, `answer`, `created_at`) VALUES (253, 70, 54, 'Tôi đã phát triển trang theo dõi hồ sơ ứng viên, bộ lọc kỹ năng và bảng lịch phỏng vấn.', '2026-11-09 21:14:09.000000');
 INSERT INTO `freelancer_job_answers` (`id`, `freelancer_job_id`, `question_id`, `answer`, `created_at`) VALUES (254, 73, 49, 'Tôi có thể bắt đầu trong 3 ngày và dành 20 giờ mỗi tuần.', '2026-11-20 05:32:09.000000');
 INSERT INTO `freelancer_job_answers` (`id`, `freelancer_job_id`, `question_id`, `answer`, `created_at`) VALUES (255, 73, 50, 'Tôi đã triển khai các dịch vụ độc lập trên Kubernetes, cấu hình giám sát và quy trình phát hành tự động.', '2026-11-20 05:32:09.000000');
-INSERT INTO `freelancer_review` (`id`, `note`, `rating`) VALUES (7,'Dự án thú vị, client dễ làm việc cùng.',4.5);
+INSERT INTO `freelancer_review` (`id`, `note`, `rating`) VALUES (7,'Dự án thú vị, client dễ làm việc cùng.',5);
 INSERT INTO `freelancer_skill` (`id`, `freelancer_id`, `skill_id`) VALUES (1,1,1);
 INSERT INTO `freelancer_skill` (`id`, `freelancer_id`, `skill_id`) VALUES (2,1,2);
 INSERT INTO `freelancer_skill` (`id`, `freelancer_id`, `skill_id`) VALUES (3,1,21);
