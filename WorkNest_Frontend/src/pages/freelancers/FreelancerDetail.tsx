@@ -1,6 +1,7 @@
-import { useEffect, useState, type ComponentType } from "react";
+import { useEffect, useState } from "react";
+import { useInView } from "react-intersection-observer";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { ExternalLink, MessageSquareText, Star } from "lucide-react";
+import { Banknote, ExternalLink, MessageSquareText, Star } from "lucide-react";
 import {
   IconBriefcase,
   IconDuration,
@@ -8,8 +9,6 @@ import {
   IconMessages,
   IconProgress,
   IconProjects,
-  IconReview,
-  type WnIconProps,
 } from "@/components/icons";
 import api from "@/api/axiosConfig";
 import clientsService from "@/api/clientsService";
@@ -24,7 +23,7 @@ import { ErrorState } from "@/components/common/ErrorState";
 import { useDirectories } from "@/hooks/useDirectories";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { formatPrice } from "@/lib/currency";
-import { WorkCover } from "@/components/common/WorkCover";
+import { ProfileCover } from "@/components/common/ProfileCover";
 
 interface Experience {
   position: string;
@@ -53,6 +52,7 @@ interface Education {
 }
 
 interface Profile {
+  coverImage?: string | null;
   userId?: number | string;
   name?: string;
   title?: string;
@@ -121,11 +121,17 @@ const FreelancerDetail = () => {
   const [reviews, setReviews] = useState<CompletedJob[]>([]);
   const [load, setLoad] = useState<"loading" | "ready" | "error">("loading");
   const [reloadKey, setReloadKey] = useState(0);
+  const [showAllSkills, setShowAllSkills] = useState(false);
+  const { ref: headerRef, inView: headerVisible } = useInView({
+    rootMargin: "-64px 0px 0px",
+    initialInView: true,
+  });
   const openReviews = Boolean(params.get("is_review"));
 
   useEffect(() => {
     let active = true;
     setLoad("loading");
+    setShowAllSkills(false);
     Promise.allSettled([
       api.get(`/v1/freelancers/detail?id=${id}`),
       api.get(`/v1/jobs/freelancer-job/details/${id}`),
@@ -193,25 +199,35 @@ const FreelancerDetail = () => {
   const educations = profile.educations ?? [];
   const projects = profile.projects ?? [];
   const skills = profile.skills ?? [];
+  const hiddenSkills = skills.length - 6;
   const totalHours = reviews.reduce((sum, item) => sum + (item.hourWork ?? 0), 0);
-
-  const facts: [string, string | null | undefined][] = [
-    [t("fDetail.hourlyRate"), profile.hourlyRate ? formatPrice(profile.hourlyRate) : t("common.negotiable")],
-    [t("companies.industry"), profile.categoryTitle],
-    [t("companies.address"), place],
-    [t("profile.completed"), String(profile.completeProject ?? 0)],
+  const stats = [
+    { icon: IconProgress, label: t("profile.completed"), value: profile.completeProject ?? 0 },
+    { icon: IconDuration, label: t("fDetail.totalHours"), value: totalHours || "—" },
+    { icon: IconProjects, label: t("fDetail.portfolioCount"), value: projects.length },
   ];
-
-
-  const FACT_ICON: Record<string, ComponentType<WnIconProps>> = {
-    [t("companies.industry")]: IconBriefcase,
-    [t("companies.address")]: IconLocation,
-    [t("profile.completed")]: IconProgress,
-  };
 
   const contact = () => {
     if (!user.userId) navigate("/login");
     else navigate(`/messaging?contactId=${profile.userId}`);
+  };
+
+  const profileAction = (placement: "header" | "sidebar") => {
+    const className = placement === "header" ? "shrink-0 px-4" : "mt-4 hidden w-full lg:inline-flex";
+    if (isSelf) {
+      return (
+        <Button asChild variant="outline" className={className}>
+          <Link to="/settingsfreelancer">{t("dashboard.editProfile")}</Link>
+        </Button>
+      );
+    }
+    if (!profile.userId) return null;
+    return (
+      <Button onClick={contact} size={placement === "header" ? "default" : "lg"} className={className}>
+        <IconMessages size={18} accent={false} className="h-[18px] w-[18px]" aria-hidden="true" />
+        {t("fDetail.contact")}
+      </Button>
+    );
   };
 
   return (
@@ -222,7 +238,7 @@ const FreelancerDetail = () => {
         ogType="profile"
       />
 
-      <header className="bg-card pb-2 pt-4">
+      <header ref={headerRef} className="bg-card pb-6 pt-4">
         <div className="container">
           <nav aria-label={t("jobs.breadcrumb")} className="mb-3 text-[13px] text-muted-foreground">
             <ol className="flex gap-2">
@@ -243,78 +259,125 @@ const FreelancerDetail = () => {
               )}
             </ol>
           </nav>
-          <div className="relative overflow-hidden rounded-2xl border border-border bg-primary-50/75 shadow-card dark:bg-primary/10">
-            <WorkCover variant="freelancer" title={profile.title} category={profile.categoryTitle} />
-            <div className="relative px-5 py-6 sm:w-[63%] sm:py-8 sm:pl-6 sm:pr-3 md:w-[58%] lg:w-[52%] lg:py-12 lg:pl-8">
-              <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:gap-4 lg:gap-5">
-                <CompanyLogo
-                  fit="cover"
-                  src={profile.avatar}
-                  name={name}
-                  className="h-24 w-24 shrink-0 rounded-full bg-card text-2xl shadow-md ring-4 ring-card lg:h-28 lg:w-28"
-                />
-                <div className="min-w-0 [overflow-wrap:anywhere]">
-                  <h1 className="text-title">{name}</h1>
-                  {profile.title && <p className="mt-1 font-medium text-primary-text">{profile.title}</p>}
-                  <p className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-sm text-foreground/80">
-                    {profile.rating ? (
-                      <span className="inline-flex items-center gap-1.5">
-                        <Star className="h-4 w-4 fill-brand-accent text-brand-accent" aria-hidden="true" />
-                        {profile.rating.toFixed(1)}
-                      </span>
-                    ) : null}
-                    <span className="inline-flex items-center gap-1.5">
-                      <MessageSquareText className="h-4 w-4 shrink-0 text-foreground/80" strokeWidth={1.75} aria-hidden="true" />
-                      {profile.rating
-                        ? t("reviews.total").replace("{count}", String(reviews.filter((item) => item.rating).length))
-                        : t("common.noReviews")}
-                    </span>
-                    {place && (
-                      <span className="inline-flex items-center gap-1.5">
-                        <IconLocation size={16} className="h-4 w-4 text-foreground/80" aria-hidden="true" />
-                        {place}
-                      </span>
-                    )}
-                    {profile.categoryTitle && (
-                      <span className="inline-flex items-center gap-1.5">
-                        <IconBriefcase size={16} className="h-4 w-4 text-foreground/80" aria-hidden="true" />
-                        {profile.categoryTitle}
-                      </span>
-                    )}
-                  </p>
+          <div className="flex flex-col gap-5 rounded-2xl border border-primary/15 bg-primary-50/30 p-4 shadow-lg sm:gap-6 sm:p-6 lg:flex-row-reverse lg:gap-7 lg:pl-8 dark:bg-card">
+            <ProfileCover
+              src={profile.coverImage}
+              className="h-36 shrink-0 rounded-xl shadow-none sm:h-52 lg:h-auto lg:w-[42%] lg:[contain:size]"
+            />
+            <div className="flex min-w-0 flex-1 flex-col justify-center [overflow-wrap:anywhere] lg:py-2 xl:py-4">
+              <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-4 sm:gap-x-6 sm:gap-y-3">
+                <div className="relative h-20 w-20 rounded-full border-2 border-nest-bright/80 bg-card p-1 shadow-md sm:row-span-2 sm:h-36 sm:w-36 sm:p-1.5 xl:h-48 xl:w-48">
+                  <div className="h-full rounded-full border-[3px] border-primary/85 p-1 sm:border-[5px] sm:p-1.5">
+                    <CompanyLogo
+                      fit="cover"
+                      src={profile.avatar}
+                      name={name}
+                      className="h-full w-full rounded-full border-0 bg-primary-50 text-xl sm:text-3xl dark:bg-primary/15"
+                    />
+                  </div>
                 </div>
+                <div className={skills.length ? "min-w-0 sm:self-end" : "min-w-0 sm:row-span-2"}>
+                  <h1 className="text-title">{name}</h1>
+                  {profile.title && <p className="mt-1 text-base font-medium text-foreground/85 sm:text-lg">{profile.title}</p>}
+                </div>
+                {skills.length > 0 && (
+                  <ul id="skills" aria-label={t("fDetail.skills")} className="col-span-full flex scroll-mt-24 flex-wrap gap-2 text-[13px] font-medium sm:col-span-1 sm:self-start">
+                    {(showAllSkills ? skills : skills.slice(0, 6)).map((skill) => (
+                      <li key={skill} className="max-w-full rounded-md border border-foreground/15 bg-primary-50/60 px-2.5 py-1 leading-5 dark:bg-primary/10">
+                        {skill}
+                      </li>
+                    ))}
+                    {hiddenSkills > 0 && (
+                      <li>
+                        <button
+                          type="button"
+                          aria-expanded={showAllSkills}
+                          aria-label={showAllSkills ? t("common.showLess") : t("common.showMoreCount").replace("{count}", String(hiddenSkills))}
+                          onClick={() => setShowAllSkills((open) => !open)}
+                          className="rounded-md px-2 py-1 font-semibold leading-5 text-primary-text hover:bg-primary-50 hover:underline dark:hover:bg-primary/15"
+                        >
+                          {showAllSkills ? t("common.showLess") : `+${hiddenSkills}`}
+                        </button>
+                      </li>
+                    )}
+                  </ul>
+                )}
               </div>
-              {samplePerson(profile.avatar) && <DemoNotice messageKey="demo.profile" className="mt-4" />}
+              <div className="mt-5 flex flex-col gap-3 border-t border-primary/15 pt-4 sm:flex-row sm:items-center sm:justify-between xl:mt-6 xl:pt-5">
+                <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 text-sm text-foreground/90">
+                  {profile.rating ? (
+                    <span className="inline-flex items-center gap-1 font-semibold tabular-nums">
+                      <Star className="h-4 w-4 fill-brand-accent text-brand-accent" aria-hidden="true" />
+                      {profile.rating.toFixed(1)}
+                    </span>
+                  ) : null}
+                  <a href="#reviews" className="inline-flex items-center gap-1 hover:text-primary-text hover:underline">
+                    <MessageSquareText className="h-4 w-4 shrink-0 text-primary-text" strokeWidth={1.75} aria-hidden="true" />
+                    {profile.rating
+                      ? t("reviews.total").replace("{count}", String(reviews.filter((item) => item.rating).length))
+                      : t("common.noReviews")}
+                  </a>
+                  {place && (
+                    <span className="inline-flex items-center gap-1.5">
+                      <IconLocation size={16} className="h-4 w-4 shrink-0 text-primary-text" aria-hidden="true" />
+                      {place}
+                    </span>
+                  )}
+                  {profile.categoryTitle && (
+                    <span className="inline-flex items-center gap-1.5">
+                      <IconBriefcase size={16} className="h-4 w-4 shrink-0 text-primary-text" aria-hidden="true" />
+                      {profile.categoryTitle}
+                    </span>
+                  )}
+                </div>
+                {profileAction("header")}
+              </div>
             </div>
           </div>
-          {/* Số liệu đều từ API: điểm đánh giá, số dự án hoàn thành, tổng giờ từ lịch sử việc, số dự án trong hồ sơ năng lực */}
-          <dl className="mt-6 grid grid-cols-2 gap-3 py-2 xl:grid-cols-4">
-            {(
-              [
-                [IconReview, t("nav.reviews"), profile.rating ? profile.rating.toFixed(1) : "—"],
-                [IconProgress, t("profile.completed"), String(profile.completeProject ?? 0)],
-                [IconDuration, t("fDetail.totalHours"), totalHours ? String(totalHours) : "—"],
-                [IconProjects, t("fDetail.projectsTitle"), String(projects.length)],
-              ] as [ComponentType<WnIconProps>, string, string][]
-            ).map(([Icon, label, value]) => (
-              <div key={label} className="flex min-w-0 items-center gap-3.5 rounded-xl border border-border bg-card p-4 shadow-card transition-colors hover:border-primary/30">
-                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary-50 text-primary-text ring-1 ring-inset ring-primary/15 dark:bg-primary/15">
-                  <Icon size={21} className="h-[21px] w-[21px]" aria-hidden="true" />
-                </span>
-                <span className="min-w-0">
-                  <dt className="text-xs font-medium text-muted-foreground">{label}</dt>
-                  <dd className="mt-0.5 truncate font-display text-lg font-bold tabular-nums text-foreground" title={value}>
-                    {value}
-                  </dd>
-                </span>
-              </div>
-            ))}
-          </dl>
+          {samplePerson(profile.avatar) && <DemoNotice messageKey="demo.profile" className="mt-4" />}
         </div>
       </header>
 
-
       <div className="container grid grid-cols-[minmax(0,1fr)] gap-8 py-8 lg:grid-cols-[minmax(0,1fr)_340px] lg:py-10">
+        <aside aria-labelledby="activity-title" className="min-w-0 rounded-2xl border border-border bg-card px-4 py-4 shadow-sm sm:px-6 lg:sticky lg:top-24 lg:col-start-2 lg:row-start-1 lg:-mt-2 lg:self-start lg:py-6">
+          <h2 id="activity-title" className="sr-only font-display text-lg font-bold lg:not-sr-only">
+            {t("fDetail.activityTitle")}
+          </h2>
+          <dl className="lg:mt-2 lg:divide-y lg:divide-border">
+            <div className="flex items-center justify-between gap-3 border-b border-border pb-3.5 lg:border-b-0 lg:py-4">
+              <dt className="flex shrink-0 items-center gap-3 whitespace-nowrap text-sm font-medium text-foreground/85">
+                <span className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-full bg-nest-soft text-nest-text lg:flex dark:bg-nest/20">
+                  <Banknote className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
+                </span>
+                {t("fDetail.hourlyRate")}
+              </dt>
+              <dd className="whitespace-nowrap text-right font-display text-lg font-bold tabular-nums text-nest-text">
+                {profile.hourlyRate ? (
+                  <>
+                    {formatPrice(profile.hourlyRate)}
+                    <span className="text-sm font-medium">{t("common.perHour")}</span>
+                  </>
+                ) : (
+                  t("common.negotiable")
+                )}
+              </dd>
+            </div>
+            <div className="grid grid-cols-3 divide-x divide-border pt-3.5 lg:block lg:divide-x-0 lg:divide-y lg:pt-0">
+              {stats.map(({ icon: Icon, label, value }) => (
+                <div key={label} className="flex min-w-0 flex-col-reverse items-center justify-end gap-1 px-1 text-center lg:flex-row lg:justify-between lg:gap-3 lg:px-0 lg:py-4 lg:text-left lg:last:pb-0">
+                  <dt className="flex items-center gap-3 text-balance text-xs font-medium text-muted-foreground sm:text-sm lg:text-foreground/85">
+                    <span className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary-50 text-foreground lg:flex dark:bg-primary/15">
+                      <Icon size={21} aria-hidden="true" />
+                    </span>
+                    {label}
+                  </dt>
+                  <dd className="font-display text-xl font-bold tabular-nums text-foreground">{value}</dd>
+                </div>
+              ))}
+            </div>
+          </dl>
+          {!headerVisible && profileAction("sidebar")}
+        </aside>
         <div className="min-w-0 space-y-6">
           <SectionNav
             label={t("fDetail.about")}
@@ -325,7 +388,7 @@ const FreelancerDetail = () => {
               ["experience", t("fDetail.experienceTitle")],
               ["portfolio", t("fDetail.projectsTitle")],
               ["education", t("fDetail.educationTitle")],
-              ["reviews", `${t("fDetail.reviewsTitle")} (${reviews.length})`],
+              ["reviews", t("fDetail.reviewsTitle")],
             ]}
           />
           <Section id="about" title={t("fDetail.about")}>
@@ -457,54 +520,6 @@ const FreelancerDetail = () => {
           </div>
         </div>
 
-        <aside className="relative z-10 min-w-0 space-y-6 lg:sticky lg:top-24 lg:self-start">
-          <div className="rounded-2xl border border-border bg-card p-6 shadow-lg">
-            <p className="text-caption text-muted-foreground">{t("fDetail.hourlyRate")}</p>
-            <p className="mt-1 flex flex-wrap items-baseline gap-x-1.5">
-              <span className="font-display text-[28px] font-extrabold leading-9 tabular-nums text-foreground">
-                {profile.hourlyRate ? formatPrice(profile.hourlyRate) : t("common.negotiable")}
-              </span>
-              {Boolean(profile.hourlyRate) && <span className="text-sm text-muted-foreground">{t("common.perHour")}</span>}
-            </p>
-            <dl className="mt-4 text-sm">
-              {facts.slice(1)
-                .filter(([, value]) => value)
-                .map(([label, value]) => {
-                  const Icon = FACT_ICON[label] ?? IconProgress;
-                  return (
-                    <div key={label} className="flex justify-between gap-4 border-b border-border py-3 last:border-b-0">
-                      <dt className="flex shrink-0 items-center gap-2 whitespace-nowrap text-muted-foreground">
-                        <Icon size={16} className="h-4 w-4 shrink-0 text-foreground/75" aria-hidden="true" />
-                        {label}
-                      </dt>
-                      <dd className="min-w-0 break-words text-right font-medium tabular-nums">{value}</dd>
-                    </div>
-                  );
-                })}
-            </dl>
-            {isSelf ? (
-              <Button asChild variant="outline" className="mt-5 w-full">
-                <Link to="/settingsfreelancer">{t("dashboard.editProfile")}</Link>
-              </Button>
-            ) : (
-              Boolean(profile.userId) && (
-                <Button onClick={contact} size="lg" className="mt-5 w-full gap-2">
-                  <IconMessages size={18} accent={false} className="h-[18px] w-[18px]" aria-hidden="true" />
-                  {t("fDetail.contact")}
-                </Button>
-              )
-            )}
-          </div>
-          <Section title={t("fDetail.skills")} empty={!skills.length && t("fDetail.noSkills")}>
-            <ul className="flex flex-wrap gap-2 text-sm">
-              {skills.map((skill) => (
-                <li key={skill} className="rounded-full bg-primary-50 px-3.5 py-1.5 font-medium text-primary-text dark:bg-primary/15">
-                  {skill}
-                </li>
-              ))}
-            </ul>
-          </Section>
-        </aside>
       </div>
     </div>
   );
@@ -520,4 +535,3 @@ function Section({ id, title, empty, children }: { id?: string; title: string; e
 }
 
 export default FreelancerDetail;
-
