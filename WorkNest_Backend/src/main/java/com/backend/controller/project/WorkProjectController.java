@@ -9,11 +9,19 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.core.io.Resource;
+import org.springframework.http.CacheControl;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
+import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.UUID;
 
 /**
  * API dự án thực tế giữa Client và Freelancer.
@@ -144,6 +152,24 @@ public class WorkProjectController {
     public ResponseEntity<ResponseObject<WorkProjectDetailResponse>> submitDeliverable(@PathVariable Long id,
                                                                                         @Valid @RequestBody DeliverableRequest req) {
         return ok("Đã nộp sản phẩm", service.submitDeliverable(id, req));
+    }
+
+    @PostMapping(value = "/{id}/deliverables", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<ResponseObject<WorkProjectDetailResponse>> submitWithFile(
+            @PathVariable Long id, @Valid @RequestPart("data") DeliverableRequest req,
+            @RequestPart("file") MultipartFile file) {
+        return ok("Đã nộp sản phẩm", service.submitDeliverable(id, req, file));
+    }
+
+    @GetMapping("/{id}/deliverables/{deliverableId}/file/{key}")
+    public ResponseEntity<Resource> download(@PathVariable Long id, @PathVariable Long deliverableId,
+                                             @PathVariable UUID key) {
+        var download = service.downloadDeliverable(id, deliverableId, key);
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+                .contentType(MediaType.APPLICATION_OCTET_STREAM)
+                .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment()
+                        .filename(download.name(), StandardCharsets.UTF_8).build().toString())
+                .body(download.resource());
     }
 
     @PostMapping("/{id}/deliverables/{deliverableId}/review")

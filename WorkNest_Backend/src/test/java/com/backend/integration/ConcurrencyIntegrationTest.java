@@ -7,6 +7,9 @@ import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 import com.backend.dto.request.account.client.SoldPackageDTORequest;
 import com.backend.dto.request.job.CreateJobDTORequest;
 import com.backend.dto.request.job.ViewJobDTORequest;
+import com.backend.dto.request.project.WorkProjectDTORequest;
+import com.backend.entity.child.project.WorkProjectDeliverable.ReviewStatus;
+import com.backend.entity.child.project.WorkProjectTask;
 import com.backend.entity.child.account.Account;
 import com.backend.entity.child.account.client.Client;
 import com.backend.entity.child.account.client.SoldPackage;
@@ -60,6 +63,14 @@ import static org.junit.jupiter.api.Assertions.*;
 })
 class ConcurrencyIntegrationTest {
 
+    @org.junit.jupiter.api.io.TempDir
+    static java.nio.file.Path deliveryDir;
+
+    @org.springframework.test.context.DynamicPropertySource
+    static void deliveryStorage(org.springframework.test.context.DynamicPropertyRegistry properties) {
+        properties.add("worknest.delivery-dir", () -> deliveryDir.toString());
+    }
+
     private static final int THREADS = 6;
 
     @Test
@@ -110,6 +121,115 @@ class ConcurrencyIntegrationTest {
     @org.junit.jupiter.api.BeforeAll
     static void validateSeed(@Autowired javax.sql.DataSource dataSource) {
         DemoDataAssertions.verify(new org.springframework.jdbc.core.JdbcTemplate(dataSource));
+    }
+
+    @Test
+    @org.springframework.transaction.annotation.Transactional
+    void projectCopiesJobPaymentPlan(@Autowired com.backend.service.intf.project.WorkProjectService projects,
+                                      @Autowired org.springframework.jdbc.core.JdbcTemplate db) throws Exception {
+        var row = db.queryForMap("""
+                SELECT f.id, f.job_id, a.email, SUM(m.amount) total FROM freelancer_job f
+                JOIN job j ON j.id=f.job_id JOIN job_milestones m ON m.job_id=j.id
+                JOIN client c ON c.id=j.client_id JOIN users u ON u.id=c.user_id JOIN account a ON a.id=u.account_id
+                WHERE a.status='ACTIVE' AND f.status='Approved'
+                AND NOT EXISTS (SELECT 1 FROM work_projects w WHERE w.freelancer_job_id=f.id)
+                GROUP BY f.id, f.job_id, a.email ORDER BY f.id LIMIT 1
+                """);
+        var jwt = org.springframework.security.oauth2.jwt.Jwt.withTokenValue("test")
+                .header("alg","none").subject((String)row.get("email")).build();
+        var security = org.springframework.security.core.context.SecurityContextHolder.getContext();
+        var previous = security.getAuthentication();
+        try {
+            security.setAuthentication(new org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken(jwt,List.of()));
+            BigDecimal total = (BigDecimal)row.get("total");
+            var deadline = LocalDateTime.now().plusDays(10).withNano(0);
+            var created = projects.create(new WorkProjectDTORequest.CreateRequest(
+                    ((Number)row.get("id")).longValue(), null, null, null, null, null, null, null, null, null, total, null, deadline));
+            var loaded = projects.getDetail(created.summary().id());
+            assertEquals("MILESTONE", loaded.summary().paymentType().name());
+            assertEquals(0, total.compareTo(loaded.summary().budget()));
+            assertEquals(deadline, loaded.milestones().getLast().dueDate());
+            assertEquals(3, loaded.milestones().size());
+            assertEquals(6, loaded.tasks().size());
+            for (var m : loaded.milestones()) {
+                var tasks = loaded.tasks().stream().filter(t -> m.id().equals(t.milestoneId())).toList();
+                assertEquals(2, tasks.size());
+                assertEquals(loaded.summary().freelancer().userId(), tasks.getFirst().assigneeUserId());
+                assertEquals(loaded.summary().client().userId(), tasks.getLast().assigneeUserId());
+            }
+            assertEquals(3, db.queryForObject("""
+                    SELECT COUNT(*) FROM work_project_milestones p JOIN job_milestones j ON j.sort_order=p.sort_order
+                    WHERE p.work_project_id=? AND j.job_id=? AND p.title=j.title AND p.amount=j.amount
+                    AND p.description <=> j.description AND p.status='PENDING'
+                    """, Integer.class, created.summary().id(), row.get("job_id")));
+
+            projects.start(created.summary().id());
+            var clientAuth = security.getAuthentication();
+            var freelancerEmail = db.queryForObject("""
+                    SELECT a.email FROM users u JOIN account a ON a.id=u.account_id WHERE u.id=?
+                    """, String.class, loaded.summary().freelancer().userId());
+            var freelancerJwt = org.springframework.security.oauth2.jwt.Jwt.withTokenValue("test")
+                    .header("alg", "none").subject(freelancerEmail).build();
+            var freelancerAuth = new org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken(freelancerJwt, List.of());
+            var projectId = created.summary().id();
+            var first = loaded.milestones().getFirst();
+            var submit = new WorkProjectDTORequest.DeliverableRequest(
+                    "Sản phẩm", null, null, first.id());
+            security.setAuthentication(freelancerAuth);
+            var started = projects.updateTaskStatus(projectId, loaded.tasks().getFirst().id(),
+                    new WorkProjectDTORequest.TaskStatusRequest(WorkProjectTask.Status.IN_PROGRESS));
+            assertEquals("IN_PROGRESS", started.milestones().getFirst().status().name());
+            var mvc = org.springframework.test.web.servlet.setup.MockMvcBuilders.webAppContextSetup(webContext).build();
+            String endpoint = "/api/v1/work-projects/" + projectId + "/deliverables";
+            var data = new org.springframework.mock.web.MockMultipartFile("data", "data.json", "application/json",
+                    ("{\"title\":\"Bản thử\",\"milestoneId\":" + first.id() + "}").getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            byte[] pdf = "%PDF-sample".getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            var file = new org.springframework.mock.web.MockMultipartFile("file", "Kiểm thử.pdf", "application/pdf", pdf);
+            assertEquals(200, mvc.perform(MockMvcRequestBuilders.multipart(endpoint).file(file).file(data))
+                    .andReturn().getResponse().getStatus());
+            var submitted = projects.getDetail(projectId);
+            assertEquals("DONE", submitted.tasks().getFirst().status().name());
+            assertNotNull(submitted.tasks().getFirst().completedAt());
+            assertEquals("SUBMITTED", submitted.milestones().getFirst().status().name());
+            assertEquals("IN_REVIEW", submitted.tasks().get(1).status().name());
+            security.setAuthentication(clientAuth);
+            String fileUrl = submitted.deliverables().getFirst().fileUrl();
+            assertTrue(fileUrl.startsWith(endpoint + "/"));
+            assertTrue(fileUrl.endsWith("#name=Ki%E1%BB%83m+th%E1%BB%AD.pdf"));
+            var download = mvc.perform(MockMvcRequestBuilders.get(fileUrl.split("#")[0])).andReturn().getResponse();
+            assertEquals(200, download.getStatus());
+            assertArrayEquals(pdf, download.getContentAsByteArray());
+            assertTrue(download.getHeader("Content-Disposition").startsWith("attachment"));
+            var returned = projects.reviewDeliverable(projectId, submitted.deliverables().getFirst().id(),
+                    new WorkProjectDTORequest.DeliverableReviewRequest(ReviewStatus.REVISION_REQUESTED, "Sửa bản nháp"));
+            assertEquals("IN_PROGRESS", returned.tasks().getFirst().status().name());
+            assertNull(returned.tasks().getFirst().completedAt());
+            assertEquals("TODO", returned.tasks().get(1).status().name());
+            security.setAuthentication(freelancerAuth);
+            var resubmitted = projects.submitDeliverable(projectId, submit);
+            security.setAuthentication(clientAuth);
+            var pending = resubmitted.deliverables().stream().filter(d -> d.reviewedAt() == null).findFirst().orElseThrow();
+            var rejected = projects.reviewDeliverable(projectId, pending.id(),
+                    new WorkProjectDTORequest.DeliverableReviewRequest(ReviewStatus.REJECTED, "Chưa đạt"));
+            assertEquals("PENDING", rejected.milestones().getFirst().status().name());
+            assertEquals("TODO", rejected.tasks().getFirst().status().name());
+            assertEquals("TODO", rejected.tasks().get(1).status().name());
+            assertNull(rejected.tasks().getFirst().completedAt());
+            security.setAuthentication(freelancerAuth);
+            projects.updateTaskStatus(projectId, loaded.tasks().getFirst().id(),
+                    new WorkProjectDTORequest.TaskStatusRequest(WorkProjectTask.Status.DONE));
+            var latest = projects.submitDeliverable(projectId, submit);
+            security.setAuthentication(clientAuth);
+            var accepted = projects.reviewDeliverable(projectId,
+                    latest.deliverables().stream().filter(d -> d.reviewedAt() == null).findFirst().orElseThrow().id(),
+                    new WorkProjectDTORequest.DeliverableReviewRequest(ReviewStatus.ACCEPTED, null));
+            assertEquals("APPROVED", accepted.milestones().getFirst().status().name());
+            assertEquals("DONE", accepted.tasks().get(1).status().name());
+            assertNotNull(accepted.tasks().get(1).completedAt());
+            assertEquals("TODO", accepted.tasks().get(2).status().name());
+        } finally {
+            security.setAuthentication(previous);
+        }
     }
 
 

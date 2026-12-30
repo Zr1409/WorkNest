@@ -8,7 +8,7 @@ import java.io.InputStream;
 import java.util.Locale;
 import java.util.Set;
 
-/** Validation policy for files shared in direct messages. */
+/** File type checks shared by direct messages and project deliveries. */
 public final class ChatAttachmentFiles {
 
     public static final long MAX_BYTES = 10L * 1024 * 1024;
@@ -23,8 +23,12 @@ public final class ChatAttachmentFiles {
 
     /** Checks both the allow-listed extension and the file signature where the format has one. */
     public static String requireSupported(MultipartFile file) {
+        if (file != null && file.getSize() > MAX_BYTES) throw new BadRequestException("chat.attachmentTooLarge");
+        return requireSupportedFormat(file);
+    }
+
+    public static String requireSupportedFormat(MultipartFile file) {
         if (file == null || file.isEmpty()) throw new BadRequestException("chat.attachmentInvalid");
-        if (file.getSize() > MAX_BYTES) throw new BadRequestException("chat.attachmentTooLarge");
 
         String originalName = file.getOriginalFilename();
         if (originalName == null) throw new BadRequestException("chat.attachmentInvalid");

@@ -10,6 +10,8 @@ import com.backend.entity.child.job.FreelancerJob;
 import com.backend.entity.child.job.Job;
 import com.backend.entity.child.project.WorkProject;
 import com.backend.entity.child.project.WorkProjectMilestone;
+import com.backend.entity.child.project.WorkProjectDeliverable;
+import com.backend.entity.child.project.WorkProjectTask;
 import com.backend.entity.child.project.WorkProjectPause;
 import com.backend.enums.RoleUser;
 import com.backend.enums.StatusFreelancerJob;
@@ -29,6 +31,8 @@ import com.backend.repository.WorkProjectMilestoneRepository;
 import com.backend.repository.WorkProjectTaskRepository;
 import com.backend.repository.WorkProjectDeliverableRepository;
 import com.backend.service.CurrentUserService;
+import com.backend.service.impl.job.JobPlanWriter;
+import com.backend.dto.request.job.JobPlanDTORequest.Milestone;
 import com.backend.service.CurrentUserService.CurrentUser;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -55,6 +59,7 @@ import static org.mockito.Mockito.*;
 class WorkProjectServiceImplTest {
 
     @Mock WorkProjectRepository projectRepository;
+    @Mock JobPlanWriter jobPlanWriter;
     @Mock WorkProjectStatusHistoryRepository historyRepository;
     @Mock WorkProjectPauseRepository pauseRepository;
     @Mock WorkProjectExtensionRepository extensionRepository;
@@ -62,6 +67,7 @@ class WorkProjectServiceImplTest {
     @Mock WorkProjectMilestoneRepository milestoneRepository;
     @Mock WorkProjectTaskRepository taskRepository;
     @Mock WorkProjectDeliverableRepository deliverableRepository;
+    @Mock DeliveryFiles deliveryFiles;
     @Mock FreelancerJobRepository freelancerJobRepository;
     @Mock ClientRepository clientRepository;
     @Mock FreelancerRepository freelancerRepository;
@@ -97,6 +103,9 @@ class WorkProjectServiceImplTest {
         job.setId(300L);
         job.setTitle("Thiết kế website");
         job.setClient(client);
+        job.setFromPrice(new BigDecimal("5000000"));
+        job.setToPrice(new BigDecimal("20000000"));
+        when(jobPlanWriter.milestonesOf(300L)).thenReturn(List.of(new Milestone("A", null, 100, new BigDecimal("15000000"), 1)));
 
         when(clientRepository.findByUserId(1L)).thenReturn(Optional.of(client));
         when(currentUserService.isAdmin(any())).thenReturn(false);
@@ -139,7 +148,7 @@ class WorkProjectServiceImplTest {
         fj.setJob(job);
         fj.setFreelancer(freelancer);
         fj.setStatus(status);
-        when(freelancerJobRepository.findById(400L)).thenReturn(Optional.of(fj));
+        when(freelancerJobRepository.findForProjectCreation(400L)).thenReturn(Optional.of(fj));
         return fj;
     }
 
@@ -159,10 +168,140 @@ class WorkProjectServiceImplTest {
         p.setStatus(status);
         p.setPlannedEndDate(T0.plusDays(10));
         when(projectRepository.findDetailById(500L)).thenReturn(Optional.of(p));
+        when(projectRepository.findForMilestoneUpdate(500L)).thenReturn(Optional.of(p));
         return p;
     }
 
+    @Test
+    void deliveryDownloadsRequireProjectAccessAndMatchingDelivery() {
+        existing(WorkProjectStatus.IN_PROGRESS);
+        var key = java.util.UUID.randomUUID();
+        when(currentUserService.requireCurrentUser()).thenReturn(strangerAcc);
+        assertThrows(UnauthorizedException.class, () -> service.downloadDeliverable(500L, 9L, key));
+        when(currentUserService.requireCurrentUser()).thenReturn(clientAcc);
+        var wrongProject = new WorkProject();
+        wrongProject.setId(501L);
+        var item = new WorkProjectDeliverable();
+        item.setWorkProject(wrongProject);
+        when(deliverableRepository.findById(9L)).thenReturn(Optional.of(item));
+        assertThrows(com.backend.exception.NotFoundException.class, () -> service.downloadDeliverable(500L, 9L, key));
+        verifyNoInteractions(deliveryFiles);
+    }
+
     // ------------------------------------------------------------------ tạo dự án
+
+    @Test
+    void onlyFreelancerCanFinishExecutionAndOnlyClientReviewCanCompleteMilestone() {
+        var project = existing(WorkProjectStatus.IN_PROGRESS);
+        var milestone = new WorkProjectMilestone();
+        milestone.setTitle("Kiểm thử");
+        milestone.setWorkProject(project);
+        var work = MilestoneStep.EXECUTION.create(milestone);
+        var review = MilestoneStep.REVIEW.create(milestone);
+        when(taskRepository.findById(1L)).thenReturn(Optional.of(work));
+        when(taskRepository.findById(2L)).thenReturn(Optional.of(review));
+        var start = new TaskStatusRequest(WorkProjectTask.Status.IN_PROGRESS);
+        var done = new TaskStatusRequest(WorkProjectTask.Status.DONE);
+        when(currentUserService.requireCurrentUser()).thenReturn(clientAcc);
+        assertThrows(UnauthorizedException.class, () -> service.updateTaskStatus(500L, 1L, start));
+        assertThrows(BadRequestException.class, () -> service.updateTaskStatus(500L, 2L, done));
+        when(currentUserService.requireCurrentUser()).thenReturn(freelancerAcc);
+        assertThrows(UnauthorizedException.class, () -> service.updateTaskStatus(500L, 2L, done));
+        assertThrows(BadRequestException.class, () -> service.updateTaskStatus(500L, 1L,
+                new TaskStatusRequest(WorkProjectTask.Status.IN_REVIEW)));
+        assertThrows(BadRequestException.class, () -> service.updateTaskStatus(500L, 1L,
+                new TaskStatusRequest(WorkProjectTask.Status.TODO)));
+        service.updateTaskStatus(500L, 1L, start);
+        assertEquals(WorkProjectMilestone.Status.IN_PROGRESS, milestone.getStatus());
+        assertEquals(WorkProjectTask.Status.IN_PROGRESS, work.getStatus());
+        assertEquals(WorkProjectTask.Status.TODO, review.getStatus());
+        service.updateTaskStatus(500L, 1L, done);
+        assertEquals(WorkProjectTask.Status.DONE, work.getStatus());
+        assertEquals(WorkProjectMilestone.Status.IN_PROGRESS, milestone.getStatus());
+        milestone.setStatus(WorkProjectMilestone.Status.SUBMITTED);
+        assertThrows(BadRequestException.class, () -> service.updateTaskStatus(500L, 1L, start));
+    }
+
+    @Test
+    void cannotSubmitUnstartedMilestoneOrOmitMilestoneToBypassGate() {
+        var project = existing(WorkProjectStatus.IN_PROGRESS);
+        var m = new WorkProjectMilestone();
+        m.setId(42L);
+        m.setWorkProject(project);
+        m.setTitle("Bản nháp");
+        when(currentUserService.requireCurrentUser()).thenReturn(freelancerAcc);
+        when(milestoneRepository.findById(42L)).thenReturn(Optional.of(m));
+        when(milestoneRepository.findByWorkProject_IdOrderBySortOrderAscIdAsc(500L)).thenReturn(List.of(m));
+        var work = MilestoneStep.EXECUTION.create(m);
+        when(taskRepository.findByWorkProject_IdAndMilestone_Id(500L, 42L)).thenReturn(List.of(work));
+        var submit = new DeliverableRequest("Bản nháp", null, null, 42L);
+        assertThrows(BadRequestException.class, () -> service.submitDeliverable(500L, submit));
+        m.setStatus(WorkProjectMilestone.Status.IN_PROGRESS);
+        assertThrows(BadRequestException.class, () -> service.submitDeliverable(500L, submit));
+        assertThrows(BadRequestException.class, () -> service.submitDeliverable(500L,
+                new DeliverableRequest("Thiếu mốc", null, null, null)));
+        verify(deliverableRepository, never()).save(any());
+    }
+
+    @Test
+    void reviewRequiresClientAndCannotBeRepeatedOrOverwritten() {
+        var project = existing(WorkProjectStatus.IN_PROGRESS);
+        var m = new WorkProjectMilestone();
+        m.setWorkProject(project);
+        m.setTitle("Bản nháp");
+        m.setId(42L);
+        m.setStatus(WorkProjectMilestone.Status.SUBMITTED);
+        var d = new WorkProjectDeliverable();
+        d.setWorkProject(project);
+        d.setMilestone(m);
+        when(milestoneRepository.findById(42L)).thenReturn(Optional.of(m));
+        when(deliverableRepository.findById(4L)).thenReturn(Optional.of(d));
+        var approve = new DeliverableReviewRequest(WorkProjectDeliverable.ReviewStatus.ACCEPTED, null);
+        var submit = new DeliverableRequest("Bản nháp", null, null, 42L);
+        when(currentUserService.requireCurrentUser()).thenReturn(freelancerAcc);
+        assertThrows(UnauthorizedException.class, () -> service.reviewDeliverable(500L, 4L, approve));
+        assertThrows(BadRequestException.class, () -> service.submitDeliverable(500L, submit));
+        when(currentUserService.requireCurrentUser()).thenReturn(clientAcc);
+        assertThrows(UnauthorizedException.class, () -> service.submitDeliverable(500L, submit));
+        service.reviewDeliverable(500L, 4L, approve);
+        assertThrows(BadRequestException.class, () -> service.reviewDeliverable(500L, 4L, approve));
+        when(currentUserService.requireCurrentUser()).thenReturn(freelancerAcc);
+        assertThrows(BadRequestException.class, () -> service.submitDeliverable(500L, submit));
+        assertEquals(WorkProjectMilestone.Status.APPROVED, m.getStatus());
+    }
+
+    @Test
+    void clientTaskChoicesAreTodoAndDoneOnly() {
+        var project = existing(WorkProjectStatus.IN_PROGRESS);
+        var task = new WorkProjectTask();
+        task.setWorkProject(project);
+        task.setAssignee(clientUser);
+        when(taskRepository.findById(8L)).thenReturn(Optional.of(task));
+        when(currentUserService.requireCurrentUser()).thenReturn(clientAcc);
+        for (var status : List.of(WorkProjectTask.Status.IN_PROGRESS, WorkProjectTask.Status.IN_REVIEW)) {
+            assertThrows(BadRequestException.class, () -> service.updateTaskStatus(500L, 8L, new TaskStatusRequest(status)));
+        }
+        for (var status : List.of(WorkProjectTask.Status.DONE, WorkProjectTask.Status.TODO)) {
+            service.updateTaskStatus(500L, 8L, new TaskStatusRequest(status));
+            assertEquals(status, task.getStatus());
+        }
+    }
+
+    @Test
+    void unrelatedTasksKeepTheirStatusAndRespectTheirAssignee() {
+        var project = existing(WorkProjectStatus.IN_PROGRESS);
+        var t = new WorkProjectTask();
+        t.setWorkProject(project);
+        t.setAssignee(freelancerUser);
+        t.setTitle("Rà soát: tài liệu khác");
+        when(taskRepository.findById(3L)).thenReturn(Optional.of(t));
+        var done = new TaskStatusRequest(WorkProjectTask.Status.DONE);
+        when(currentUserService.requireCurrentUser()).thenReturn(clientAcc);
+        assertThrows(UnauthorizedException.class, () -> service.updateTaskStatus(500L, 3L, done));
+        when(currentUserService.requireCurrentUser()).thenReturn(freelancerAcc);
+        service.updateTaskStatus(500L, 3L, done);
+        assertEquals(WorkProjectTask.Status.DONE, t.getStatus());
+    }
 
     @Test
     void clientCreatesProjectFromApprovedApplication() {
@@ -176,6 +315,68 @@ class WorkProjectServiceImplTest {
         assertEquals("Thiết kế website", res.summary().title(), "Mặc định lấy tiêu đề công việc");
         verify(memberRepository, times(2)).save(any()); // chủ dự án + freelancer
         verify(historyRepository).save(any());
+    }
+
+    @Test
+    void cannotEnterBudgetWhenThereIsNoPlan() {
+        application(StatusFreelancerJob.Approved);
+        when(currentUserService.requireCurrentUser()).thenReturn(clientAcc);
+        when(jobPlanWriter.milestonesOf(300L)).thenReturn(List.of());
+        assertThrows(BadRequestException.class, () -> service.create(createReq()));
+        verify(projectRepository, never()).saveAndFlush(any());
+    }
+
+    @Test
+    void missingStoredAmountsCannotDefaultToJobCeilingAtProjectCreation() {
+        application(StatusFreelancerJob.Approved);
+        when(currentUserService.requireCurrentUser()).thenReturn(clientAcc);
+        job.setToPrice(createReq().budget());
+        when(jobPlanWriter.milestonesOf(300L)).thenReturn(List.of(new Milestone("A", null, 100, null, 1)));
+        assertThrows(BadRequestException.class, () -> service.create(createReq()));
+        verify(projectRepository, never()).saveAndFlush(any());
+    }
+
+    @Test
+    void cannotAppendExtraMilestoneOncePlanIsFullyAllocated() {
+        WorkProject p = existing(WorkProjectStatus.IN_PROGRESS);
+        p.setBudget(BigDecimal.valueOf(6000000));
+        when(currentUserService.requireCurrentUser()).thenReturn(clientAcc);
+        WorkProjectMilestone m = new WorkProjectMilestone();
+        m.setAmount(p.getBudget());
+        when(milestoneRepository.findByWorkProject_IdOrderBySortOrderAscIdAsc(500L)).thenReturn(List.of(m));
+        assertThrows(BadRequestException.class, () -> service.addMilestone(500L,
+                new MilestoneRequest("B", null, null, null, null)));
+        verify(milestoneRepository, never()).save(any());
+    }
+
+    @Test
+    void rejectsPriceOutsideJobOrDifferentFromPlanEvenWhenInRange() {
+        application(StatusFreelancerJob.Approved);
+        when(currentUserService.requireCurrentUser()).thenReturn(clientAcc);
+        job.setToPrice(new BigDecimal("14000000"));
+        assertThrows(BadRequestException.class, () -> service.create(createReq()));
+        job.setToPrice(new BigDecimal("20000000"));
+        job.setFromPrice(new BigDecimal("16000000"));
+        assertThrows(BadRequestException.class, () -> service.create(createReq()));
+        job.setFromPrice(new BigDecimal("5000000"));
+        when(jobPlanWriter.milestonesOf(300L)).thenReturn(List.of(new Milestone("A", null, 100, new BigDecimal("12000000"), 1)));
+        assertThrows(BadRequestException.class, () -> service.create(createReq()));
+        verify(projectRepository, never()).saveAndFlush(any());
+    }
+
+    @Test
+    void milestoneCannotExceedUnallocatedBudgetOrLeaveProjectPartiallyFundedAtAcceptance() {
+        WorkProject p = existing(WorkProjectStatus.IN_PROGRESS);
+        p.setBudget(BigDecimal.valueOf(6000000));
+        when(currentUserService.requireCurrentUser()).thenReturn(clientAcc);
+        WorkProjectMilestone m = new WorkProjectMilestone();
+        m.setAmount(BigDecimal.valueOf(4000000));
+        when(milestoneRepository.findByWorkProject_IdOrderBySortOrderAscIdAsc(500L)).thenReturn(List.of(m));
+        assertThrows(BadRequestException.class, () -> service.addMilestone(500L,
+                new MilestoneRequest("B", null, null, BigDecimal.valueOf(2000001), null)));
+        verify(milestoneRepository, never()).save(any());
+        p.setStatus(WorkProjectStatus.PENDING_ACCEPTANCE);
+        assertThrows(BadRequestException.class, () -> service.accept(500L, null));
     }
 
     @Test

@@ -1,6 +1,9 @@
 package com.backend.service.impl.project;
 
 import com.backend.dto.request.project.WorkProjectDTORequest.*;
+import com.backend.dto.request.job.JobPlanDTORequest.Milestone;
+import com.backend.service.impl.job.JobPlanWriter;
+import com.backend.service.impl.job.PaymentPlan;
 import com.backend.dto.response.project.WorkProjectDTOResponse.*;
 import com.backend.entity.child.account.User;
 import com.backend.entity.child.account.client.Client;
@@ -35,6 +38,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.math.BigDecimal;
 import java.time.Clock;
@@ -66,6 +70,7 @@ public class WorkProjectServiceImpl implements WorkProjectService {
     private static final int MAX_PAGE_SIZE = 50;
 
     private final WorkProjectRepository projectRepository;
+    private final JobPlanWriter jobPlanWriter;
     private final WorkProjectStatusHistoryRepository historyRepository;
     private final WorkProjectPauseRepository pauseRepository;
     private final WorkProjectExtensionRepository extensionRepository;
@@ -73,6 +78,7 @@ public class WorkProjectServiceImpl implements WorkProjectService {
     private final WorkProjectMilestoneRepository milestoneRepository;
     private final WorkProjectTaskRepository taskRepository;
     private final WorkProjectDeliverableRepository deliverableRepository;
+    private final DeliveryFiles deliveryFiles;
     private final FreelancerJobRepository freelancerJobRepository;
     private final ClientRepository clientRepository;
     private final FreelancerRepository freelancerRepository;
@@ -133,13 +139,13 @@ public class WorkProjectServiceImpl implements WorkProjectService {
 
     // =================================================================== tạo & cập nhật
 
-    @Transactional
+    @Transactional(isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED)
     @Override
     public WorkProjectDetailResponse create(CreateRequest req) {
         CurrentUser account = currentUserService.requireCurrentUser();
         Client client = requireClientOf(account);
 
-        FreelancerJob application = freelancerJobRepository.findById(req.freelancerJobId())
+        FreelancerJob application = freelancerJobRepository.findForProjectCreation(req.freelancerJobId())
                 .orElseThrow(() -> new NotFoundException("Không tìm thấy hồ sơ ứng tuyển."));
         if (application.getJob() == null || application.getJob().getClient() == null
                 || !Objects.equals(application.getJob().getClient().getId(), client.getId())) {
@@ -150,6 +156,16 @@ public class WorkProjectServiceImpl implements WorkProjectService {
         }
         if (projectRepository.existsByFreelancerJob_Id(application.getId())) {
             throw new BadRequestException("Hồ sơ ứng tuyển này đã có dự án.");
+        }
+
+        var job = application.getJob();
+        List<Milestone> plan = jobPlanWriter.milestonesOf(job.getId());
+        if (plan.isEmpty() || plan.stream().anyMatch(m -> m.getAmount() == null)) {
+            throw new BadRequestException("Vui lòng bổ sung kế hoạch thanh toán vào tin trước khi tạo dự án.");
+        }
+        BigDecimal budget = PaymentPlan.resolve(plan, job.getFromPrice(), job.getToPrice());
+        if (req.budget() == null || budget.compareTo(req.budget()) != 0) {
+            throw new BadRequestException("Ngân sách dự án phải bằng tổng tiền các mốc. Vui lòng tải lại tin tuyển dụng.");
         }
 
         WorkProject p = new WorkProject();
@@ -168,13 +184,14 @@ public class WorkProjectServiceImpl implements WorkProjectService {
         p.setDeliverablesSummary(req.deliverablesSummary());
         p.setAcceptanceCriteria(req.acceptanceCriteria());
         p.setPriority(req.priority() != null ? req.priority() : WorkProject.Priority.MEDIUM);
-        p.setBudget(req.budget());
-        p.setPaymentType(req.paymentType() != null ? req.paymentType() : WorkProject.PaymentType.FULL);
+        p.setBudget(budget);
+        p.setPaymentType(WorkProject.PaymentType.MILESTONE);
         p.setPlannedEndDate(req.plannedEndDate());
         p.setOriginalEndDate(req.plannedEndDate());
         p.setStatus(WorkProjectStatus.NOT_STARTED);
         p = projectRepository.saveAndFlush(p);
         p.setCode(String.format("WN-%d-%06d", now().getYear(), p.getId()));
+        copyMilestones(p, plan);
 
         addMember(p, account.getUser(), WorkProjectMember.Role.OWNER);
         if (p.getFreelancer().getUser() != null) {
@@ -183,6 +200,45 @@ public class WorkProjectServiceImpl implements WorkProjectService {
         recordHistory(p, null, WorkProjectStatus.NOT_STARTED, account, "Tạo dự án từ hồ sơ ứng tuyển #" + application.getId());
         log.info("WorkProject {} created by account {} from freelancerJob {}", p.getCode(), account.getId(), application.getId());
         return toDetail(p);
+    }
+
+    /** Phân bổ thời gian đến hạn theo số ngày từng mốc, mốc cuối luôn trùng hạn dự án. */
+    private void copyMilestones(WorkProject project, List<Milestone> plan) {
+        LocalDateTime start = now();
+        long seconds = Duration.between(start, project.getPlannedEndDate()).getSeconds();
+        long days = plan.stream().mapToLong(m -> Objects.requireNonNullElse(m.getDurationDays(), 1)).sum();
+        long elapsed = 0;
+        List<WorkProjectMilestone> milestones = new ArrayList<>();
+        for (Milestone source : plan) {
+            WorkProjectMilestone m = new WorkProjectMilestone();
+            m.setWorkProject(project);
+            m.setTitle(source.getTitle());
+            m.setDescription(source.getDescription());
+            m.setSortOrder(milestones.size() + 1);
+            m.setAmount(source.getAmount());
+            elapsed += Objects.requireNonNullElse(source.getDurationDays(), 1);
+            m.setDueDate(elapsed == days ? project.getPlannedEndDate()
+                    : start.plusSeconds(Math.round(seconds * ((double) elapsed / days))));
+            milestones.add(m);
+        }
+        milestoneRepository.saveAll(milestones);
+        for (var milestone : milestones) createSteps(milestone);
+    }
+
+    private void createSteps(WorkProjectMilestone milestone) {
+        taskRepository.saveAll(List.of(MilestoneStep.EXECUTION.create(milestone), MilestoneStep.REVIEW.create(milestone)));
+    }
+
+    private List<WorkProjectTask> milestoneTasks(WorkProjectMilestone milestone) {
+        return taskRepository.findByWorkProject_IdAndMilestone_Id(milestone.getWorkProject().getId(), milestone.getId());
+    }
+
+    private void syncSteps(List<WorkProjectTask> tasks) {
+        var time = now();
+        for (var task : tasks) {
+            var step = MilestoneStep.of(task);
+            if (step != null) step.sync(task, time);
+        }
     }
 
     @Transactional
@@ -272,11 +328,11 @@ public class WorkProjectServiceImpl implements WorkProjectService {
     }
 
     /** Client nghiệm thu: hoàn thành dự án. */
-    @Transactional
+    @Transactional(isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED)
     @Override
     public WorkProjectDetailResponse accept(Long id, ReasonRequest req) {
         CurrentUser account = currentUserService.requireCurrentUser();
-        WorkProject p = loadProject(id);
+        WorkProject p = lockForMilestones(id);
         requireClientOwnerOrAdmin(account, p);
         if (p.getStatus() != WorkProjectStatus.PENDING_ACCEPTANCE) {
             throw new BadRequestException("Chỉ nghiệm thu được khi dự án đang chờ nghiệm thu.");
@@ -284,6 +340,11 @@ public class WorkProjectServiceImpl implements WorkProjectService {
         long notApproved = milestoneRepository.countByWorkProject_IdAndStatusNot(p.getId(), WorkProjectMilestone.Status.APPROVED);
         if (notApproved > 0) {
             throw new BadRequestException("Còn " + notApproved + " milestone chưa được duyệt, chưa thể hoàn thành dự án.");
+        }
+        BigDecimal allocated = allocatedBudget(milestoneRepository.findByWorkProject_IdOrderBySortOrderAscIdAsc(id));
+        if ((p.getPaymentType() == WorkProject.PaymentType.MILESTONE || allocated.signum() > 0)
+                && allocated.compareTo(p.getBudget()) != 0) {
+            throw new BadRequestException("Tổng tiền các mốc phải bằng ngân sách dự án trước khi nghiệm thu.");
         }
         transition(p, WorkProjectStatus.COMPLETED, account, req != null ? req.reason() : "Nghiệm thu dự án");
         LocalDateTime now = now();
@@ -393,21 +454,42 @@ public class WorkProjectServiceImpl implements WorkProjectService {
 
     // =================================================================== milestone / task / bàn giao
 
-    @Transactional
+    private WorkProject lockForMilestones(Long id) {
+        return projectRepository.findForMilestoneUpdate(id)
+                .orElseThrow(() -> new NotFoundException("Không tìm thấy dự án."));
+    }
+
+    private static BigDecimal allocatedBudget(List<WorkProjectMilestone> milestones) {
+        return milestones.stream()
+                .map(WorkProjectMilestone::getAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    @Transactional(isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED)
     @Override
     public WorkProjectDetailResponse addMilestone(Long id, MilestoneRequest req) {
         CurrentUser account = currentUserService.requireCurrentUser();
-        WorkProject p = loadProject(id);
+        WorkProject p = lockForMilestones(id);
         requireClientOwnerOrAdmin(account, p);
         requireNotTerminal(p);
+        BigDecimal amount = Objects.requireNonNullElse(req.amount(), BigDecimal.ZERO);
+        var existing = milestoneRepository.findByWorkProject_IdOrderBySortOrderAscIdAsc(id);
+        BigDecimal remaining = p.getBudget().subtract(allocatedBudget(existing));
+        if (remaining.signum() <= 0) {
+            throw new BadRequestException("Đã phân bổ hết ngân sách dự án cho các mốc thanh toán.");
+        }
+        if (amount.signum() < 0 || amount.stripTrailingZeros().scale() > 0 || amount.compareTo(remaining) > 0) {
+            throw new BadRequestException("Số tiền mốc phải là số nguyên không âm và không vượt ngân sách còn lại.");
+        }
         WorkProjectMilestone m = new WorkProjectMilestone();
         m.setWorkProject(p);
         m.setTitle(req.title().trim());
         m.setDescription(req.description());
-        m.setSortOrder(req.sortOrder() != null ? req.sortOrder() : 0);
-        m.setAmount(req.amount() != null ? req.amount() : BigDecimal.ZERO);
+        m.setSortOrder(req.sortOrder() != null ? req.sortOrder() :
+                existing.stream().mapToInt(WorkProjectMilestone::getSortOrder).max().orElse(0) + 1);
+        m.setAmount(amount);
         m.setDueDate(req.dueDate());
         milestoneRepository.save(m);
+        createSteps(m);
         return toDetail(p);
     }
 
@@ -423,12 +505,17 @@ public class WorkProjectServiceImpl implements WorkProjectService {
         t.setTitle(req.title().trim());
         t.setDescription(req.description());
         t.setMilestone(req.milestoneId() != null ? loadMilestone(p, req.milestoneId()) : null);
+        if (MilestoneStep.of(t) != null) {
+            throw new BadRequestException("Mốc đã có bước thực hiện và rà soát. Hãy đặt tên khác cho công việc bổ sung.");
+        }
         if (req.assigneeUserId() != null) {
             if (!memberRepository.existsByWorkProject_IdAndUser_IdAndLeftAtIsNull(p.getId(), req.assigneeUserId())) {
                 throw new BadRequestException("Người được giao phải là thành viên dự án.");
             }
             t.setAssignee(userRepository.findById(req.assigneeUserId())
                     .orElseThrow(() -> new NotFoundException("Không tìm thấy người dùng.")));
+        } else {
+            t.setAssignee(p.getFreelancer().getUser());
         }
         t.setSortOrder(req.sortOrder() != null ? req.sortOrder() : 0);
         t.setDueDate(req.dueDate());
@@ -436,26 +523,70 @@ public class WorkProjectServiceImpl implements WorkProjectService {
         return toDetail(p);
     }
 
-    @Transactional
+    @Transactional(isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED)
     @Override
     public WorkProjectDetailResponse updateTaskStatus(Long id, Long taskId, TaskStatusRequest req) {
         CurrentUser account = currentUserService.requireCurrentUser();
-        WorkProject p = loadProject(id);
+        WorkProject p = lockForMilestones(id);
         requireParticipant(account, p);
         requireNotTerminal(p);
         WorkProjectTask t = taskRepository.findById(taskId)
                 .filter(x -> Objects.equals(x.getWorkProject().getId(), p.getId()))
                 .orElseThrow(() -> new NotFoundException("Không tìm thấy công việc."));
-        t.setStatus(req.status());
-        t.setCompletedAt(req.status() == WorkProjectTask.Status.DONE ? now() : null);
+        var step = MilestoneStep.of(t);
+        if (step == MilestoneStep.REVIEW) {
+            requireClientOwnerOrAdmin(account, p);
+            throw new BadRequestException("Hãy rà soát sản phẩm trong tab Bàn giao.");
+        }
+        if (step == MilestoneStep.EXECUTION) {
+            requireAssignedFreelancer(account, p);
+            if (p.getStatus() != WorkProjectStatus.IN_PROGRESS && p.getStatus() != WorkProjectStatus.PENDING_ACCEPTANCE) {
+                throw new BadRequestException("Hãy bắt đầu hoặc tiếp tục dự án trước khi thực hiện mốc.");
+            }
+            requireOpenMilestone(t.getMilestone());
+        } else if (t.getAssignee() != null && !currentUserService.isAdmin(account)
+                && (account.getUser() == null || !Objects.equals(t.getAssignee().getId(), account.getUser().getId()))) {
+            throw forbidden("Chỉ người được giao mới có thể cập nhật công việc này.");
+        }
+        if (account.getRole() == RoleUser.FREELANCER && req.status() != WorkProjectTask.Status.IN_PROGRESS
+                && req.status() != WorkProjectTask.Status.DONE) {
+            throw new BadRequestException("Freelancer chỉ được chọn Đang làm hoặc Hoàn thành.");
+        }
+        if (account.getRole() == RoleUser.CLIENT && req.status() != WorkProjectTask.Status.TODO
+                && req.status() != WorkProjectTask.Status.DONE) {
+            throw new BadRequestException("Nhà tuyển dụng chỉ được chọn Cần làm hoặc Hoàn thành.");
+        }
+        if (step == MilestoneStep.EXECUTION) {
+            t.getMilestone().setStatus(WorkProjectMilestone.Status.IN_PROGRESS);
+        }
+        if (t.getStatus() != req.status()) {
+            t.setStatus(req.status());
+            t.setCompletedAt(req.status() == WorkProjectTask.Status.DONE ? now() : null);
+        }
         return toDetail(p);
     }
 
-    @Transactional
+    private static void requireOpenMilestone(WorkProjectMilestone milestone) {
+        if (milestone.getStatus() == WorkProjectMilestone.Status.SUBMITTED
+                || milestone.getStatus() == WorkProjectMilestone.Status.APPROVED) {
+            throw new BadRequestException("Mốc đang chờ rà soát hoặc đã được duyệt.");
+        }
+    }
+
+    @Transactional(isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED)
     @Override
     public WorkProjectDetailResponse submitDeliverable(Long id, DeliverableRequest req) {
+        return submitDeliverable(id, req, null);
+    }
+
+    @Transactional(isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED)
+    @Override
+    public WorkProjectDetailResponse submitDeliverable(Long id, DeliverableRequest req, MultipartFile file) {
         CurrentUser account = currentUserService.requireCurrentUser();
-        WorkProject p = loadProject(id);
+        if (file != null && req.fileUrl() != null && !req.fileUrl().isBlank()) {
+            throw new BadRequestException("error.request.invalid");
+        }
+        WorkProject p = lockForMilestones(id);
         requireAssignedFreelancer(account, p);
         if (p.getStatus() != WorkProjectStatus.IN_PROGRESS && p.getStatus() != WorkProjectStatus.PENDING_ACCEPTANCE) {
             throw new BadRequestException("Chỉ nộp sản phẩm khi dự án đang thực hiện hoặc chờ nghiệm thu.");
@@ -468,25 +599,52 @@ public class WorkProjectServiceImpl implements WorkProjectService {
         d.setSubmittedBy(account.getUser());
         if (req.milestoneId() != null) {
             WorkProjectMilestone m = loadMilestone(p, req.milestoneId());
+            requireOpenMilestone(m);
+            var tasks = milestoneTasks(m);
+            boolean ready = m.getStatus() == WorkProjectMilestone.Status.IN_PROGRESS
+                    && tasks.stream().anyMatch(t -> MilestoneStep.of(t) == MilestoneStep.EXECUTION
+                    && (t.getStatus() == WorkProjectTask.Status.IN_PROGRESS || t.getStatus() == WorkProjectTask.Status.DONE));
+            if (!ready) {
+                throw new BadRequestException("Hãy chuyển bước thực hiện của mốc này sang Đang làm trước khi bàn giao.");
+            }
             d.setMilestone(m);
             m.setStatus(WorkProjectMilestone.Status.SUBMITTED);
+            syncSteps(tasks);
+        } else if (!milestoneRepository.findByWorkProject_IdOrderBySortOrderAscIdAsc(id).isEmpty()) {
+            throw new BadRequestException("Vui lòng chọn mốc đang thực hiện để bàn giao.");
         }
         deliverableRepository.save(d);
+        if (file != null) d.setFileUrl(deliveryFiles.store(id, d.getId(), file));
         return toDetail(p);
     }
 
-    @Transactional
+    @Transactional(readOnly = true)
+    @Override
+    public DeliveryFiles.Download downloadDeliverable(Long id, Long deliverableId, UUID key) {
+        requireParticipant(currentUserService.requireCurrentUser(), loadProject(id));
+        var d = deliverableRepository.findById(deliverableId)
+                .filter(item -> Objects.equals(item.getWorkProject().getId(), id))
+                .orElseThrow(() -> new NotFoundException("error.path.notFound"));
+        return deliveryFiles.open(id, deliverableId, key, d.getFileUrl());
+    }
+
+    @Transactional(isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED)
     @Override
     public WorkProjectDetailResponse reviewDeliverable(Long id, Long deliverableId, DeliverableReviewRequest req) {
         CurrentUser account = currentUserService.requireCurrentUser();
-        WorkProject p = loadProject(id);
+        WorkProject p = lockForMilestones(id);
         requireClientOwnerOrAdmin(account, p);
+        requireNotTerminal(p);
         if (req.reviewStatus() == WorkProjectDeliverable.ReviewStatus.PENDING) {
             throw new BadRequestException("Kết quả nghiệm thu không hợp lệ.");
         }
         WorkProjectDeliverable d = deliverableRepository.findById(deliverableId)
                 .filter(x -> Objects.equals(x.getWorkProject().getId(), p.getId()))
                 .orElseThrow(() -> new NotFoundException("Không tìm thấy sản phẩm bàn giao."));
+        if (d.getReviewStatus() != WorkProjectDeliverable.ReviewStatus.PENDING
+                || (d.getMilestone() != null && d.getMilestone().getStatus() != WorkProjectMilestone.Status.SUBMITTED)) {
+            throw new BadRequestException("Sản phẩm không còn chờ rà soát.");
+        }
         d.setReviewStatus(req.reviewStatus());
         d.setReviewNote(req.reviewNote());
         d.setReviewedBy(account.getUser());
@@ -498,8 +656,10 @@ public class WorkProjectServiceImpl implements WorkProjectService {
                 m.setCompletedAt(now());
             } else {
                 m.setStatus(req.reviewStatus() == WorkProjectDeliverable.ReviewStatus.REJECTED
-                        ? WorkProjectMilestone.Status.REJECTED : WorkProjectMilestone.Status.IN_PROGRESS);
+                        ? WorkProjectMilestone.Status.PENDING : WorkProjectMilestone.Status.IN_PROGRESS);
+                m.setCompletedAt(null);
             }
+            syncSteps(milestoneTasks(m));
         }
         return toDetail(p);
     }

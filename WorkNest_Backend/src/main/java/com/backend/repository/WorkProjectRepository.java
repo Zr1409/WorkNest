@@ -16,6 +16,11 @@ import java.util.Optional;
 
 public interface WorkProjectRepository extends JpaRepository<WorkProject, Long> {
 
+    boolean existsByJob_IdAndDeletedAtIsNull(Long jobId);
+
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT p FROM WorkProject p WHERE p.id = :id AND p.deletedAt IS NULL")
+    Optional<WorkProject> findForMilestoneUpdate(@Param("id") Long id);
 
     @EntityGraph(attributePaths = {"job", "client", "client.user", "freelancer", "freelancer.user"})
     @Query("SELECT p FROM WorkProject p WHERE p.id = :id AND p.deletedAt IS NULL")

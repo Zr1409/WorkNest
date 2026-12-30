@@ -3,8 +3,11 @@ package com.backend.service.intf.project;
 import com.backend.dto.request.project.WorkProjectDTORequest.*;
 import com.backend.dto.response.project.WorkProjectDTOResponse.*;
 import com.backend.enums.WorkProjectStatus;
+import com.backend.service.impl.project.DeliveryFiles;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.Collection;
+import java.util.UUID;
 
 /**
  * Nghiệp vụ dự án thực tế giữa Client và Freelancer (dùng chung cho cả hai vai trò; Admin xem tất cả).
@@ -48,6 +51,10 @@ public interface WorkProjectService {
     WorkProjectDetailResponse updateTaskStatus(Long id, Long taskId, TaskStatusRequest req);
 
     WorkProjectDetailResponse submitDeliverable(Long id, DeliverableRequest req);
+
+    WorkProjectDetailResponse submitDeliverable(Long id, DeliverableRequest req, MultipartFile file);
+
+    DeliveryFiles.Download downloadDeliverable(Long id, Long deliverableId, UUID key);
 
     WorkProjectDetailResponse reviewDeliverable(Long id, Long deliverableId, DeliverableReviewRequest req);
 }

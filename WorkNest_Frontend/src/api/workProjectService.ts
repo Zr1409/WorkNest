@@ -269,8 +269,27 @@ export const workProjectService = {
     call<WorkProjectDetail>(client.post(`${BASE}/${id}/tasks`, body)),
   updateTaskStatus: (id: number, taskId: number, status: TaskStatus) =>
     call<WorkProjectDetail>(client.patch(`${BASE}/${id}/tasks/${taskId}/status`, { status })),
-  submitDeliverable: (id: number, body: { title: string; fileUrl?: string; note?: string; milestoneId?: number }) =>
-    call<WorkProjectDetail>(client.post(`${BASE}/${id}/deliverables`, body)),
+  submitDeliverable: (id: number, body: { title: string; fileUrl?: string; note?: string; milestoneId?: number },
+    file?: File, onProgress?: (percent: number) => void) => {
+    const path = `${BASE}/${id}/deliverables`;
+    if (!file) return call<WorkProjectDetail>(client.post(path, body));
+    const form = new FormData();
+    form.append('data', new Blob([JSON.stringify(body)], { type: 'application/json' }));
+    form.append('file', file);
+    return call<WorkProjectDetail>(client.post(path, form, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+      timeout: 600_000,
+      onUploadProgress: ({ progress }) => {
+        if (progress != null) onProgress?.(Math.round(progress * 100));
+      },
+    }));
+  },
+  downloadDeliverable: async (id: number, deliveryId: number, key: string) => {
+    const response = await client.get<Blob>(`${BASE}/${id}/deliverables/${deliveryId}/file/${encodeURIComponent(key)}`, {
+      headers: { Accept: 'application/octet-stream, application/json' }, responseType: 'blob', timeout: 600_000,
+    });
+    return response.data;
+  },
   reviewDeliverable: (id: number, deliverableId: number, reviewStatus: ReviewStatus, reviewNote?: string) =>
     call<WorkProjectDetail>(client.post(`${BASE}/${id}/deliverables/${deliverableId}/review`, { reviewStatus, reviewNote })),
   /** Đánh giá hai chiều sau khi dự án COMPLETED. */
