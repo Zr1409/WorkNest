@@ -371,6 +371,7 @@ class WorkProjectServiceImplTest {
         when(currentUserService.requireCurrentUser()).thenReturn(clientAcc);
         WorkProjectMilestone m = new WorkProjectMilestone();
         m.setAmount(BigDecimal.valueOf(4000000));
+        m.setStatus(WorkProjectMilestone.Status.APPROVED);
         when(milestoneRepository.findByWorkProject_IdOrderBySortOrderAscIdAsc(500L)).thenReturn(List.of(m));
         assertThrows(BadRequestException.class, () -> service.addMilestone(500L,
                 new MilestoneRequest("B", null, null, BigDecimal.valueOf(2000001), null)));
@@ -441,11 +442,68 @@ class WorkProjectServiceImplTest {
     }
 
     @Test
-    void cannotCompleteWhileMilestonesNotApproved() {
-        existing(WorkProjectStatus.PENDING_ACCEPTANCE);
-        when(milestoneRepository.countByWorkProject_IdAndStatusNot(500L, WorkProjectMilestone.Status.APPROVED)).thenReturn(1L);
+    void submissionAndAcceptanceRejectUnapprovedMilestonesEvenAtFullProgress() {
+        WorkProject p = existing(WorkProjectStatus.IN_PROGRESS);
+        p.setProgressPercent(100);
+        p.setPaymentType(WorkProject.PaymentType.MILESTONE);
+        p.setBudget(BigDecimal.valueOf(6000000));
+        var milestone = new WorkProjectMilestone();
+        milestone.setAmount(p.getBudget());
+        when(milestoneRepository.findByWorkProject_IdOrderBySortOrderAscIdAsc(500L)).thenReturn(List.of(milestone));
+        for (var status : WorkProjectMilestone.Status.values()) {
+            if (status == WorkProjectMilestone.Status.APPROVED) continue;
+            milestone.setStatus(status);
+            p.setStatus(WorkProjectStatus.IN_PROGRESS);
+            when(currentUserService.requireCurrentUser()).thenReturn(freelancerAcc);
+            assertThrows(BadRequestException.class, () -> service.submitForAcceptance(500L, null));
+            assertEquals(WorkProjectStatus.IN_PROGRESS, p.getStatus());
+            p.setStatus(WorkProjectStatus.PENDING_ACCEPTANCE);
+            when(currentUserService.requireCurrentUser()).thenReturn(clientAcc);
+            assertThrows(BadRequestException.class, () -> service.accept(500L, null));
+            assertEquals(WorkProjectStatus.PENDING_ACCEPTANCE, p.getStatus());
+        }
+        verifyNoInteractions(historyRepository);
+    }
+
+    @Test
+    void milestoneSubmissionRequiresAPlanWithTheExactBudget() {
+        WorkProject p = existing(WorkProjectStatus.IN_PROGRESS);
+        p.setPaymentType(WorkProject.PaymentType.MILESTONE);
+        p.setBudget(BigDecimal.valueOf(6000000));
+        when(currentUserService.requireCurrentUser()).thenReturn(freelancerAcc);
+        assertThrows(BadRequestException.class, () -> service.submitForAcceptance(500L, null));
+        var a = new WorkProjectMilestone();
+        var b = new WorkProjectMilestone();
+        a.setStatus(WorkProjectMilestone.Status.APPROVED);
+        b.setStatus(WorkProjectMilestone.Status.APPROVED);
+        a.setAmount(BigDecimal.valueOf(4000000));
+        when(milestoneRepository.findByWorkProject_IdOrderBySortOrderAscIdAsc(500L)).thenReturn(List.of(a, b));
+        for (long amount : new long[] {1999999, 2000001}) {
+            b.setAmount(BigDecimal.valueOf(amount));
+            assertEquals("project.milestoneBudgetMismatch",
+                    assertThrows(BadRequestException.class, () -> service.submitForAcceptance(500L, null)).getMessage());
+        }
+        verifyNoInteractions(historyRepository);
+        b.setAmount(new BigDecimal("2000000.00"));
+        service.submitForAcceptance(500L, null);
+        assertEquals(WorkProjectStatus.PENDING_ACCEPTANCE, p.getStatus());
+        b.setAmount(BigDecimal.ZERO);
         when(currentUserService.requireCurrentUser()).thenReturn(clientAcc);
         assertThrows(BadRequestException.class, () -> service.accept(500L, null));
+        b.setAmount(BigDecimal.valueOf(2000000));
+        service.accept(500L, null);
+        assertEquals(WorkProjectStatus.COMPLETED, p.getStatus());
+    }
+
+    @Test
+    void legacyProjectWithoutMilestonesStillRequiresTheAssignedFreelancer() {
+        WorkProject p = existing(WorkProjectStatus.IN_PROGRESS);
+        p.setBudget(BigDecimal.valueOf(6000000));
+        when(currentUserService.requireCurrentUser()).thenReturn(clientAcc);
+        assertThrows(UnauthorizedException.class, () -> service.submitForAcceptance(500L, null));
+        when(currentUserService.requireCurrentUser()).thenReturn(freelancerAcc);
+        service.submitForAcceptance(500L, null);
+        assertEquals(WorkProjectStatus.PENDING_ACCEPTANCE, p.getStatus());
     }
 
     @Test

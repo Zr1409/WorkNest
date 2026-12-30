@@ -1858,6 +1858,8 @@ export const ja: TranslationType = {
   "wp.resumed": "プロジェクトを再開しました",
   "wp.resume": "再開",
   "wp.submitTitle": "検収を依頼",
+  "wp.milestonesNotApproved": "プロジェクトの検収には、すべてのマイルストーンの承認が必要です。",
+  "wp.milestoneBudgetMismatch": "マイルストーンの合計金額をプロジェクト予算と一致させてください。",
   "wp.submitDesc": "採用企業がプロジェクトを確認して検収します。",
   "wp.noteForClient": "採用企業へのメモ",
   "wp.accepted": "検収済み、プロジェクトは完了しました",

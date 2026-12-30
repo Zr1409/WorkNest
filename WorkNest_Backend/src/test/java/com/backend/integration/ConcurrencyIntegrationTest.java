@@ -227,6 +227,10 @@ class ConcurrencyIntegrationTest {
             assertEquals("DONE", accepted.tasks().get(1).status().name());
             assertNotNull(accepted.tasks().get(1).completedAt());
             assertEquals("TODO", accepted.tasks().get(2).status().name());
+            security.setAuthentication(freelancerAuth);
+            assertThrows(com.backend.exception.BadRequestException.class,
+                    () -> projects.submitForAcceptance(projectId, null));
+            assertEquals("IN_PROGRESS", projects.getDetail(projectId).summary().status().name());
         } finally {
             security.setAuthentication(previous);
         }

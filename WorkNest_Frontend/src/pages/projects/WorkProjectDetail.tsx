@@ -45,7 +45,7 @@ import { notification } from '@/lib/notify';
 import { formatDate, formatDateTime, formatVndExact } from '@/lib/currency';
 import { tr } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
-import { groupMilestoneTasks, taskStatusOptions } from '@/lib/milestoneTasks';
+import { acceptanceBlocker, groupMilestoneTasks, taskStatusOptions } from '@/lib/milestoneTasks';
 import { deliveryFileAccept, deliveryFileError, deliveryAttachment, maxDeliveryUrlLength } from '@/lib/deliveryFile';
 import { saveAs } from 'file-saver';
 import {
@@ -186,6 +186,8 @@ const WorkProjectDetail = () => {
   }
 
   const s = detail.summary;
+  const blocker = acceptanceBlocker(s, detail.milestones);
+  const acceptanceHint = blocker ? t(blocker) : undefined;
   const meta = STATUS_META[s.status];
   const can = (st: string) => s.allowedNextStatuses.includes(st as never);
   const isParticipant = role !== 'other';
@@ -263,7 +265,10 @@ const WorkProjectDetail = () => {
               )}
               {role === 'freelancer' && can('PENDING_ACCEPTANCE') && (
                 <Button
-                  disabled={busy}
+                  disabled={busy || !!blocker}
+                  className="disabled:pointer-events-auto disabled:cursor-not-allowed"
+                  title={acceptanceHint}
+                  aria-description={acceptanceHint}
                   onClick={() =>
                     openPrompt({
                       title: t("wp.submitTitle"),
@@ -280,7 +285,10 @@ const WorkProjectDetail = () => {
               {role === 'client' && s.status === 'PENDING_ACCEPTANCE' && (
                 <>
                   <Button
-                    disabled={busy}
+                    disabled={busy || !!blocker}
+                    className="disabled:pointer-events-auto disabled:cursor-not-allowed"
+                    title={acceptanceHint}
+                    aria-description={acceptanceHint}
                     onClick={() =>
                       openPrompt({
                         title: t("wp.accept"),

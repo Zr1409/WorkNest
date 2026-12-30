@@ -1,4 +1,16 @@
-import type { Milestone, Task, TaskStatus } from '@/api/workProjectService';
+import type { Milestone, Task, TaskStatus, WorkProjectSummary } from '@/api/workProjectService';
+
+export function acceptanceBlocker(
+  project: Pick<WorkProjectSummary, 'budget' | 'paymentType'>,
+  milestones: Pick<Milestone, 'status' | 'amount'>[],
+) {
+  if (!milestones.length && project.paymentType !== 'MILESTONE') return;
+  if (!milestones.length || milestones.some(m => m.status !== 'APPROVED')) {
+    return 'wp.milestonesNotApproved';
+  }
+  const total = milestones.reduce((sum, m) => sum + m.amount, 0);
+  if (total !== project.budget) return 'wp.milestoneBudgetMismatch';
+}
 
 export function taskStatusOptions(role: 'freelancer' | 'client' | 'other'): TaskStatus[] {
   if (role === 'freelancer') return ['IN_PROGRESS', 'DONE'];

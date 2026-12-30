@@ -1858,6 +1858,8 @@ export const vi: TranslationType = {
   "wp.resumed": "Dự án đã tiếp tục",
   "wp.resume": "Tiếp tục",
   "wp.submitTitle": "Gửi nghiệm thu",
+  "wp.milestonesNotApproved": "Cần duyệt tất cả các mốc trước khi nghiệm thu dự án.",
+  "wp.milestoneBudgetMismatch": "Tổng tiền các mốc phải bằng ngân sách dự án.",
   "wp.submitDesc": "Nhà tuyển dụng sẽ kiểm tra và nghiệm thu dự án.",
   "wp.noteForClient": "Ghi chú cho nhà tuyển dụng",
   "wp.accepted": "Đã nghiệm thu, dự án hoàn thành",

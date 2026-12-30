@@ -1858,6 +1858,8 @@ export const zhcn: TranslationType = {
   "wp.resumed": "项目已恢复",
   "wp.resume": "继续",
   "wp.submitTitle": "提交验收",
+  "wp.milestonesNotApproved": "项目验收前，所有里程碑均须审核通过。",
+  "wp.milestoneBudgetMismatch": "各里程碑的金额之和必须等于项目预算。",
   "wp.submitDesc": "雇主将检查并验收项目。",
   "wp.noteForClient": "给雇主的备注",
   "wp.accepted": "已验收，项目完成",

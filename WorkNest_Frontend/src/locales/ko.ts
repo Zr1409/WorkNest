@@ -1858,6 +1858,8 @@ export const ko: TranslationType = {
   "wp.resumed": "프로젝트를 재개했습니다",
   "wp.resume": "재개",
   "wp.submitTitle": "검수 요청",
+  "wp.milestonesNotApproved": "최종 검수 전에 모든 마일스톤을 승인해야 합니다.",
+  "wp.milestoneBudgetMismatch": "마일스톤 금액의 합계가 프로젝트 예산과 일치해야 합니다.",
   "wp.submitDesc": "채용 기업이 프로젝트를 확인하고 검수합니다.",
   "wp.noteForClient": "채용 기업에 남길 메모",
   "wp.accepted": "검수 완료, 프로젝트가 완료되었습니다",

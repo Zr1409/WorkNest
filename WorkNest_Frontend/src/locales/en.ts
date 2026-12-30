@@ -1858,6 +1858,8 @@ export const en: TranslationType = {
   "wp.resumed": "Project resumed",
   "wp.resume": "Resume",
   "wp.submitTitle": "Submit for acceptance",
+  "wp.milestonesNotApproved": "All milestones must be approved before final acceptance.",
+  "wp.milestoneBudgetMismatch": "Milestone amounts must add up to the project budget.",
   "wp.submitDesc": "The employer will review and accept the project.",
   "wp.noteForClient": "Note for the employer",
   "wp.accepted": "Accepted — the project is complete",

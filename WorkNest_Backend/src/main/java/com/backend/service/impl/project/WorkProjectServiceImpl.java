@@ -317,14 +317,29 @@ public class WorkProjectServiceImpl implements WorkProjectService {
     }
 
     /** Freelancer báo đã xong, chờ Client nghiệm thu. */
-    @Transactional
+    @Transactional(isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED)
     @Override
     public WorkProjectDetailResponse submitForAcceptance(Long id, ReasonRequest req) {
         CurrentUser account = currentUserService.requireCurrentUser();
-        WorkProject p = loadProject(id);
+        WorkProject p = lockForMilestones(id);
         requireAssignedFreelancer(account, p);
+        requireReadyForAcceptance(p);
         transition(p, WorkProjectStatus.PENDING_ACCEPTANCE, account, req != null ? req.reason() : null);
         return toDetail(p);
+    }
+
+    /** Cả hai bước dùng cùng điều kiện, sau khi khóa dự án như khi duyệt bàn giao. */
+    private void requireReadyForAcceptance(WorkProject p) {
+        var milestones = milestoneRepository.findByWorkProject_IdOrderBySortOrderAscIdAsc(p.getId());
+        if (milestones.isEmpty() && p.getPaymentType() != WorkProject.PaymentType.MILESTONE) {
+            return; // Dự án cũ trả trọn gói hoặc theo giờ, không có kế hoạch theo mốc.
+        }
+        if (milestones.isEmpty() || milestones.stream().anyMatch(m -> m.getStatus() != WorkProjectMilestone.Status.APPROVED)) {
+            throw new BadRequestException("project.milestonesNotApproved");
+        }
+        if (allocatedBudget(milestones).compareTo(p.getBudget()) != 0) {
+            throw new BadRequestException("project.milestoneBudgetMismatch");
+        }
     }
 
     /** Client nghiệm thu: hoàn thành dự án. */
@@ -337,15 +352,7 @@ public class WorkProjectServiceImpl implements WorkProjectService {
         if (p.getStatus() != WorkProjectStatus.PENDING_ACCEPTANCE) {
             throw new BadRequestException("Chỉ nghiệm thu được khi dự án đang chờ nghiệm thu.");
         }
-        long notApproved = milestoneRepository.countByWorkProject_IdAndStatusNot(p.getId(), WorkProjectMilestone.Status.APPROVED);
-        if (notApproved > 0) {
-            throw new BadRequestException("Còn " + notApproved + " milestone chưa được duyệt, chưa thể hoàn thành dự án.");
-        }
-        BigDecimal allocated = allocatedBudget(milestoneRepository.findByWorkProject_IdOrderBySortOrderAscIdAsc(id));
-        if ((p.getPaymentType() == WorkProject.PaymentType.MILESTONE || allocated.signum() > 0)
-                && allocated.compareTo(p.getBudget()) != 0) {
-            throw new BadRequestException("Tổng tiền các mốc phải bằng ngân sách dự án trước khi nghiệm thu.");
-        }
+        requireReadyForAcceptance(p);
         transition(p, WorkProjectStatus.COMPLETED, account, req != null ? req.reason() : "Nghiệm thu dự án");
         LocalDateTime now = now();
         p.setActualEndDate(now);

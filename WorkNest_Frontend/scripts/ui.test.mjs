@@ -9,7 +9,7 @@ import { activeHomeBanners, visibleBannerMedia } from '../src/lib/homeBanners.ts
 import { workPhotos } from '../src/config/assets.ts';
 import { followedProfiles, postFromJob } from '../src/lib/feed.ts';
 import { projectBudget, splitBudget } from '../src/lib/paymentPlan.ts';
-import { groupMilestoneTasks, taskStatusOptions } from '../src/lib/milestoneTasks.ts';
+import { acceptanceBlocker, groupMilestoneTasks, taskStatusOptions } from '../src/lib/milestoneTasks.ts';
 import { deliveryFileError, deliveryAttachment } from '../src/lib/deliveryFile.ts';
 
 test('tệp bàn giao đúng định dạng, không trống và tối đa 100 MB', () => {
@@ -30,6 +30,22 @@ test('chỉ tải có xác thực khi đường dẫn thuộc đúng dự án v�
   assert.equal(deliveryAttachment(url, 2, 4), undefined);
   assert.equal(deliveryAttachment('https://example.org' + url, 2, 3), undefined);
   assert.equal(deliveryAttachment(url.replace(key, '../file'), 2, 3), undefined);
+});
+
+test('nghiệm thu cần đủ mốc đã duyệt và đúng tổng ngân sách dù tiến độ là 100%', () => {
+  const project = { paymentType: 'MILESTONE', budget: 6000000, progressPercent: 100 };
+  const approved = { status: 'APPROVED', amount: 4000000 };
+  assert.equal(acceptanceBlocker(project, []), 'wp.milestonesNotApproved');
+  for (const status of ['PENDING', 'IN_PROGRESS', 'SUBMITTED', 'REJECTED']) {
+    assert.equal(acceptanceBlocker(project, [approved, { status, amount: 2000000 }]), 'wp.milestonesNotApproved');
+  }
+  for (const amount of [1999999, 2000001]) {
+    assert.equal(acceptanceBlocker(project, [approved, { ...approved, amount }]), 'wp.milestoneBudgetMismatch');
+  }
+  assert.equal(acceptanceBlocker(project, [approved, { ...approved, amount: 2000000 }]), undefined);
+  for (const paymentType of ['FULL', 'HOURLY']) {
+    assert.equal(acceptanceBlocker({ ...project, paymentType }, []), undefined);
+  }
 });
 
 test('mỗi bên chỉ có đúng hai lựa chọn trạng thái công việc', () => {

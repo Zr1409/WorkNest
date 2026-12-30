@@ -1856,6 +1856,8 @@ export interface TranslationType {
   "wp.resumed": string;
   "wp.resume": string;
   "wp.submitTitle": string;
+  "wp.milestonesNotApproved": string;
+  "wp.milestoneBudgetMismatch": string;
   "wp.submitDesc": string;
   "wp.noteForClient": string;
   "wp.accepted": string;
