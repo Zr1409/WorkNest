@@ -452,7 +452,7 @@ const Profile = () => {
                 ) : (
                   <>
                     <AvatarImage
-                      src={profile.image || "/placeholder-avatar.png"}
+                      src={profile.image || undefined}
                       alt={fullName}
                     />
                     <AvatarFallback>
