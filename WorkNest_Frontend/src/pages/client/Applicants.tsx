@@ -17,6 +17,7 @@ import { getRows, useBlock } from "@/hooks/useBlock";
 import { formatDateTime } from "@/lib/currency";
 import { cn } from "@/lib/utils";
 import { CreateProjectDialog } from "@/pages/client/CreateProjectDialog";
+import type { JobPaymentPlan } from "@/lib/paymentPlan";
 import type { WorkProjectStatus } from "@/api/workProjectService";
 import { loadMyProjects } from "@/lib/myProjects";
 
@@ -62,8 +63,9 @@ const Applicants = () => {
   const [people, reload] = useBlock(useCallback(() => getRows<Applicant>(`/v1/jobs/applicants/${jobId}`), [jobId]));
   const [job, reloadJob] = useBlock(
     useCallback(async () => {
-      const res = (await api.get(`/v1/jobs/detail-job/${jobId}`)) as { data?: { title?: string; status?: string } };
-      return res.data ?? {};
+      const res = (await api.get(`/v1/jobs/detail-job/${jobId}`)) as { data?: JobPaymentPlan & { id: number; title?: string; status?: string } };
+      if (res.data?.id !== jobId) throw new Error("Job detail unavailable");
+      return res.data;
     }, [jobId]),
   );
 
@@ -304,7 +306,7 @@ const Applicants = () => {
                             <Link to={`/projects/${projects.data.get(person.id)?.id}`}>{t("applicants.viewProject")}</Link>
                           </Button>
                         ) : (
-                          <Button size="sm" disabled={projects.state === "loading"} onClick={() => setProjectFor(person)}>
+                          <Button size="sm" disabled={projects.state === "loading"} onClick={() => { setProjectFor(person); reloadJob(); }}>
                             {t("applicants.createProject")}
                           </Button>
                         )}
@@ -350,7 +352,10 @@ const Applicants = () => {
         open={Boolean(projectFor)}
         onOpenChange={(open) => !open && setProjectFor(null)}
         freelancerJobId={projectFor?.id ?? null}
-        defaultTitle={projectFor?.jobTitle}
+        defaultTitle={projectFor?.jobTitle || title}
+        jobId={jobId}
+        job={job}
+        reloadJob={reloadJob}
       />
     </div>
   );

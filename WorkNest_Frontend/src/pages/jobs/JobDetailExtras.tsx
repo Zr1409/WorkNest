@@ -3,7 +3,8 @@
  * Dữ liệu đã được backend dịch theo header X-Lang; nhãn ở đây dịch theo ngôn ngữ giao diện.
  */
 import { useLanguage } from '@/contexts/LanguageContext';
-import { formatDate, formatPrice } from '@/lib/currency';
+import { formatDate, formatVndExact } from '@/lib/currency';
+import { planTotal } from '@/lib/paymentPlan';
 
 export type WorkMode = 'REMOTE' | 'ONSITE' | 'HYBRID';
 export type ExperienceLevel = 'ENTRY' | 'INTERMEDIATE' | 'EXPERT';
@@ -141,7 +142,9 @@ function Section({ title, items }: { title: string; items: string[] }) {
 /** Các mục nội dung chi tiết đặt trong cột chính của trang. */
 export function JobDetailSections({ job }: { job: JobDetailExtraFields }) {
   const t = useJobLabels();
+  const { t: label } = useLanguage();
   const ms = job.milestones ?? [];
+  const total = planTotal(ms);
   const qs = job.screeningQuestions ?? [];
   const files = job.attachments ?? [];
   return (
@@ -153,10 +156,10 @@ export function JobDetailSections({ job }: { job: JobDetailExtraFields }) {
       <Section title={t.benefits} items={lines(job.benefits)} />
 
       {ms.length > 0 && (
-        <section className="rounded-2xl border border-border bg-card p-6">
+        <section className="rounded-2xl border border-border bg-card p-3.5 sm:p-6">
           <h2 className="mb-3 text-[22px] font-bold leading-8">{t.milestones}</h2>
           <div className="rounded-lg border border-border bg-card [overflow-wrap:anywhere]">
-            <table className="w-full text-sm">
+            <table className="w-full text-sm max-sm:[&_td]:px-2 max-sm:[&_th]:px-2">
               <thead className="bg-muted/60 text-left text-[13px] text-muted-foreground">
                 <tr>
                   <th scope="col" className="px-4 py-2.5 font-semibold">{t.milestone}</th>
@@ -180,8 +183,8 @@ export function JobDetailSections({ job }: { job: JobDetailExtraFields }) {
                       </span>
                     </td>
                     <td className="hidden px-4 py-3 text-right tabular-nums sm:table-cell">{m.percent != null ? `${m.percent}%` : '—'}</td>
-                    <td className="px-4 py-3 text-right font-semibold tabular-nums text-foreground">
-                      {m.amount != null ? formatPrice(m.amount) : '—'}
+                    <td className="whitespace-nowrap px-4 py-3 text-right font-semibold tabular-nums text-foreground">
+                      {m.amount != null ? formatVndExact(m.amount) : '—'}
                     </td>
                     <td className="hidden px-4 py-3 text-right tabular-nums sm:table-cell">
                       {m.durationDays != null ? `${m.durationDays} ${t.dayUnit}` : '—'}
@@ -189,6 +192,16 @@ export function JobDetailSections({ job }: { job: JobDetailExtraFields }) {
                   </tr>
                 ))}
               </tbody>
+              {total !== null && (
+                <tfoot className="border-t border-border bg-muted/50 font-semibold">
+                  <tr>
+                    <th scope="row" className="px-4 py-3 text-left">{label('jobPlan.planTotal')}</th>
+                    <td className="hidden px-4 text-right sm:table-cell">{ms.every(m => m.percent != null) && '100%'}</td>
+                    <td className="whitespace-nowrap px-4 py-3 text-right tabular-nums text-nest-text">{formatVndExact(total)}</td>
+                    <td className="hidden sm:table-cell" />
+                  </tr>
+                </tfoot>
+              )}
             </table>
           </div>
         </section>

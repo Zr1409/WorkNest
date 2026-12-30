@@ -9,6 +9,7 @@ import com.backend.exception.BadRequestException;
 import com.backend.repository.JobMilestoneRepository;
 import com.backend.repository.JobScreeningQuestionRepository;
 import com.backend.repository.JobRepository;
+import com.backend.repository.WorkProjectRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -34,12 +35,36 @@ public class JobPlanWriter {
     private final JobRepository jobRepository;
     private final JobMilestoneRepository jobMilestoneRepository;
     private final JobScreeningQuestionRepository jobScreeningQuestionRepository;
+    private final WorkProjectRepository workProjectRepository;
+
+    /** Giữ nguyên các cam kết đã sao chép sang dự án. Danh sách null giữ kế hoạch hiện có. */
+    public void validateUpdate(Job job, com.backend.dto.request.job.JobDetailDTORequest request) {
+        var min = request.getFromPrice();
+        var max = request.getToPrice();
+        validate(request, min, max);
+        var before = milestonesOf(job.getId());
+        var after = request.getMilestonePlan();
+        if (after == null) PaymentPlan.resolve(before, min, max);
+        if (!workProjectRepository.existsByJob_IdAndDeletedAtIsNull(job.getId())) return;
+        if (after == null) after = before;
+        String message = "Tin đã có dự án. Vui lòng giữ nguyên ngân sách và các mốc thanh toán đã chốt.";
+        if (min.compareTo(job.getFromPrice()) != 0 || max.compareTo(job.getToPrice()) != 0
+                || before.size() != after.size()) throw new BadRequestException(message);
+        for (int i = 0; i < before.size(); i++) {
+            var a = before.get(i);
+            var b = after.get(i);
+            if (!Objects.equals(a.getTitle(), b.getTitle().trim()) || !Objects.equals(a.getPercent(), b.getPercent())
+                    || !Objects.equals(a.getDurationDays(), b.getDurationDays())
+                    || !Objects.equals(blankToNull(a.getDescription()), blankToNull(b.getDescription()))
+                    || a.getAmount() == null || a.getAmount().compareTo(b.getAmount()) != 0) {
+                throw new BadRequestException(message);
+            }
+        }
+        request.setMilestonePlan(null); // Không tạo lại ID các mốc khi chỉ sửa mô tả tin.
+    }
 
     /** Kiểm tra dữ liệu; sai → 400 kèm thông báo tiếng Việt. */
     public void validate(Details d, java.math.BigDecimal fromPrice, java.math.BigDecimal toPrice) {
-        if (fromPrice != null && toPrice != null && fromPrice.compareTo(toPrice) > 0) {
-            throw new BadRequestException("Ngân sách tối thiểu không được lớn hơn ngân sách tối đa.");
-        }
         if (d.getHiresNeeded() != null && d.getHiresNeeded() < 1) {
             throw new BadRequestException("Số người cần tuyển tối thiểu là 1.");
         }
@@ -56,30 +81,16 @@ public class JobPlanWriter {
             if (ms.size() > JobPlanDTORequest.MAX_MILESTONES) {
                 throw new BadRequestException("Tối đa " + JobPlanDTORequest.MAX_MILESTONES + " mốc.");
             }
-            int totalPercent = 0;
-            boolean anyPercent = false;
             for (JobPlanDTORequest.Milestone m : ms) {
                 if (m == null || m.getTitle() == null || m.getTitle().isBlank()) {
                     throw new BadRequestException("Mỗi mốc cần có tên.");
-                }
-                if (m.getPercent() != null) {
-                    if (m.getPercent() < 0 || m.getPercent() > 100) {
-                        throw new BadRequestException("Tỷ lệ mỗi mốc phải từ 0 đến 100%.");
-                    }
-                    anyPercent = true;
-                    totalPercent += m.getPercent();
-                }
-                if (m.getAmount() != null && m.getAmount().signum() < 0) {
-                    throw new BadRequestException("Số tiền mốc không được âm.");
                 }
                 if (m.getDurationDays() != null && m.getDurationDays() < 1) {
                     throw new BadRequestException("Thời lượng mỗi mốc tối thiểu 1 ngày.");
                 }
             }
-            if (anyPercent && totalPercent != 100) {
-                throw new BadRequestException("Tổng tỷ lệ các mốc phải bằng 100% (hiện là " + totalPercent + "%).");
-            }
         }
+        PaymentPlan.resolve(ms, fromPrice, toPrice);
         List<JobPlanDTORequest.Question> qs = d.getScreeningQuestions();
         if (qs != null) {
             if (qs.size() > JobPlanDTORequest.MAX_QUESTIONS) {

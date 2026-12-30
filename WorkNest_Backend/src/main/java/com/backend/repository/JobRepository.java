@@ -14,6 +14,10 @@ import java.util.List;
 import java.util.Optional;
 
 public interface JobRepository extends JpaRepository<Job, Long> {
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT j FROM Job j WHERE j.id = :id")
+    Optional<Job> findForPlanUpdate(@Param("id") Long id);
+
     List<Job> findByCategory(Category category);
 
     public Long countByCategoryId(Long categoryId);

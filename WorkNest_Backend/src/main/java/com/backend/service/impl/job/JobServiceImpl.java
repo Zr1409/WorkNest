@@ -66,13 +66,14 @@ public class JobServiceImpl implements JobService {
     private final JobAttachmentRepository jobAttachmentRepository;
 
     @Override
-    @Transactional
+    @Transactional(isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED)
     public JobDetailDTOResponse updateJob(Long id, JobDetailDTORequest jobDetailDTORequest) {
         if (!clientServiceImpl.checkValidClient(jobDetailDTORequest.getClientId())) {
             throw new BadRequestException("Client is banned");
         }
 
-        Job job = jobRepository.findById(id).orElseThrow(() -> new RuntimeException("Job not found"));
+        Job job = jobRepository.findForPlanUpdate(id).orElseThrow(() -> new RuntimeException("Job not found"));
+        jobPlanWriter.validateUpdate(job, jobDetailDTORequest);
 
         Category category = categoryRepository.findById(jobDetailDTORequest.getCategoryId())
                 .orElseThrow(() -> new BadRequestException("Category not found"));
@@ -89,7 +90,6 @@ public class JobServiceImpl implements JobService {
         job.setDescription(jobDetailDTORequest.getDescription());
         job.setTypePayment(jobDetailDTORequest.getTypePayment());
         job.setStatus(jobDetailDTORequest.getStatusJob());
-        jobPlanWriter.validate(jobDetailDTORequest, jobDetailDTORequest.getFromPrice(), jobDetailDTORequest.getToPrice());
         jobPlanWriter.applyFields(job, jobDetailDTORequest);
 
         job.getJobSkills().clear();

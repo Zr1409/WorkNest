@@ -1,6 +1,7 @@
 import { isAxiosError } from "axios";
 import { useForm } from "react-hook-form";
-import { formatPriceRange } from "@/lib/currency";
+import { formatPriceRange, formatVndExact } from "@/lib/currency";
+import { planTotal } from "@/lib/paymentPlan";
 import { WorkspaceHeader } from "@/components/common/WorkspaceHeader";
 import { useCallback, useEffect, useState } from "react";
 import { Card } from "@/components/ui/card";
@@ -104,6 +105,7 @@ const PostJob = () => {
   const [newCategory, setNewCategory] = useState("");
   const [newSkill, setNewSkill] = useState("");
   const [plan, setPlan] = useState<JobPlanValue>(EMPTY_JOB_PLAN);
+  const [plannedAmount, setPlannedAmount] = useState<number | null>(null);
 
   const [jobData, setJobData] = useState<JobDraft>({
     title: "",
@@ -131,6 +133,7 @@ const PostJob = () => {
         scope: jobDetails.scope,
       });
       setSelectedSkills(jobDetails.skillId || []);
+      setPlannedAmount(planTotal(jobDetails.milestonePlan ?? []));
       setPlan({
         ...EMPTY_JOB_PLAN,
         workMode: jobDetails.workMode ?? EMPTY_JOB_PLAN.workMode,
@@ -271,6 +274,7 @@ const PostJob = () => {
     if (
       !data.fromPrice ||
       !data.toPrice ||
+      !Number.isSafeInteger(data.fromPrice) || !Number.isSafeInteger(data.toPrice) ||
       data.fromPrice <= 0 ||
       data.toPrice <= 0
     ) {
@@ -302,7 +306,7 @@ const PostJob = () => {
       });
       return false;
     }
-    const planError = validateJobPlan(plan);
+    const planError = validateJobPlan(plan, plannedAmount ?? data.toPrice, data.fromPrice, data.toPrice);
     if (planError) {
       notification.error({ message: t("common.error"), description: planError });
       return false;
@@ -320,7 +324,7 @@ const PostJob = () => {
     }
     const submitData = {
       ...data,
-      ...toJobPlanPayload(plan, data.toPrice),
+      ...toJobPlanPayload(plan, plannedAmount ?? data.toPrice),
       skillId: selectedSkills,
       clientId: userInfo.clientId,
     };
@@ -334,7 +338,7 @@ const PostJob = () => {
     try {
       if (isEditMode) {
         await api.put(`/v1/jobs/update/${jobId}`, submitData);
-        if (data.statusJob == StatusJob.CLOSED) {
+        if (jobData.statusJob === StatusJob.DRAFT && data.statusJob === StatusJob.CLOSED) {
           notification.success({
             message: t("common.success"),
             description: t("postJob.draftDeleted"),
@@ -380,6 +384,7 @@ const PostJob = () => {
         });
         setSelectedSkills([]);
         setPlan(EMPTY_JOB_PLAN);
+        setPlannedAmount(null);
         setStep(0);
       }
     } catch (error: unknown) {
@@ -876,11 +881,17 @@ const PostJob = () => {
             </div>
           </div>
 
-          <div hidden={step !== 1}><JobPlanFields value={plan} onChange={setPlan} /></div>
+          <div hidden={step !== 1}>
+            <JobPlanFields value={plan} onChange={setPlan} min={jobData.fromPrice} max={jobData.toPrice}
+              totalBudget={plannedAmount ?? jobData.toPrice} onBudgetChange={setPlannedAmount} />
+          </div>
           {step === 2 && (
             <article className="space-y-4 rounded-xl border bg-muted/40 p-5 [overflow-wrap:anywhere]">
               <h2 className="font-display text-2xl font-bold">{jobData.title}</h2>
               <p className="font-semibold tabular-nums text-primary-text">{formatPriceRange(jobData.fromPrice, jobData.toPrice)}</p>
+              {!!plan.milestonePlan?.length && (
+                <p className="text-sm">{t("jobPlan.planTotal")} <strong>{formatVndExact(plannedAmount ?? jobData.toPrice)}</strong></p>
+              )}
               <p>{jobData.scope} · {skills.filter(item => selectedSkills.includes(item.id)).map(item => item.skillName).join(", ")}</p>
               <p className="max-w-reading whitespace-pre-line">{jobData.description}</p>
             </article>
@@ -940,7 +951,8 @@ const PostJob = () => {
               disabled={isSubmitting}
               onClick={(e) => {
                 e.preventDefault();
-                handleSubmit({ ...jobData, statusJob: StatusJob.OPEN });
+                const keepStatus = isEditMode && jobData.statusJob !== StatusJob.DRAFT;
+                handleSubmit({ ...jobData, statusJob: keepStatus ? jobData.statusJob : StatusJob.OPEN });
               }}
             >
               {isSubmitting

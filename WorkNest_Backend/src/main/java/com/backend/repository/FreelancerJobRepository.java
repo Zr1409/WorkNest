@@ -15,6 +15,10 @@ import java.util.Optional;
 
 public interface FreelancerJobRepository extends JpaRepository<FreelancerJob, Long> {
 
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT f FROM FreelancerJob f JOIN FETCH f.job WHERE f.id = :id")
+    Optional<FreelancerJob> findForProjectCreation(@Param("id") Long id);
+
     boolean existsByCv_Id(Long cvId);
 
     boolean existsByCv_IdAndJob_Client_Id(Long cvId, Long clientId);

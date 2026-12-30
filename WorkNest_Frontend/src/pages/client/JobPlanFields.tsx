@@ -9,15 +9,11 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import type { WorkMode, ExperienceLevel } from "@/pages/jobs/JobDetailExtras";
 import { tr } from "@/lib/i18n";
+import { formatVndExact } from "@/lib/currency";
+import { inBudget, splitBudget, type PaymentMilestone } from "@/lib/paymentPlan";
 import { useLanguage } from "@/contexts/LanguageContext";
 
-export interface MilestoneInput {
-  title: string;
-  description?: string | null;
-  percent?: number | null;
-  amount?: number | null;
-  durationDays?: number | null;
-}
+export type MilestoneInput = PaymentMilestone;
 
 export interface QuestionInput {
   question: string;
@@ -60,7 +56,7 @@ export const EMPTY_JOB_PLAN: JobPlanValue = {
 };
 
 /** Kiểm tra trước khi gửi; trả thông báo lỗi hoặc null. Khớp quy tắc của backend (JobPlanWriter.validate). */
-export function validateJobPlan(v: JobPlanValue): string | null {
+export function validateJobPlan(v: JobPlanValue, totalBudget: number, min: number, max: number): string | null {
   if (v.workMode && v.workMode !== "REMOTE" && !v.location?.trim()) {
     return tr("jobPlan.err.location");
   }
@@ -69,17 +65,19 @@ export function validateJobPlan(v: JobPlanValue): string | null {
   if (v.expectedDurationDays != null && v.expectedDurationDays < 1) return tr("jobPlan.err.duration");
   const ms = v.milestonePlan ?? [];
   if (ms.some((m) => !m.title?.trim())) return tr("jobPlan.err.milestoneTitle");
-  const withPercent = ms.filter((m) => m.percent != null);
-  if (withPercent.length > 0) {
-    const total = withPercent.reduce((s, m) => s + (m.percent ?? 0), 0);
+  if (ms.length) {
+    if (!inBudget(totalBudget, min, max)) return tr("jobPlan.rangeError");
+    const total = ms.reduce((s, m) => s + (m.percent ?? 0), 0);
     if (total !== 100) return tr("jobPlan.err.percentTotal").replace("{total}", String(total));
+    if (!splitBudget(ms, totalBudget)) return tr("jobPlan.shareError");
   }
   if ((v.screeningQuestions ?? []).some((q) => !q.question?.trim())) return tr("jobPlan.err.question");
   return null;
 }
 
-/** Dữ liệu gửi lên: bỏ dòng trống, tính tiền từng mốc theo ngân sách tối đa. */
-export function toJobPlanPayload(v: JobPlanValue, toPrice?: number | null): JobPlanValue {
+/** Tổng tiền các mốc là số tiền chốt khi đăng, có thể thấp hơn mức tối đa. */
+export function toJobPlanPayload(v: JobPlanValue, totalBudget: number): JobPlanValue {
+  const amounts = splitBudget(v.milestonePlan ?? [], totalBudget);
   const num = (x: number | null | undefined) => (x == null || Number.isNaN(x) ? null : x);
   return {
     ...v,
@@ -88,13 +86,12 @@ export function toJobPlanPayload(v: JobPlanValue, toPrice?: number | null): JobP
     hiresNeeded: num(v.hiresNeeded) ?? 1,
     weeklyHours: num(v.weeklyHours),
     expectedDurationDays: num(v.expectedDurationDays),
-    milestonePlan: (v.milestonePlan ?? []).map((m) => ({
+    milestonePlan: (v.milestonePlan ?? []).map((m, index) => ({
       ...m,
       title: m.title.trim(),
       percent: num(m.percent),
       durationDays: num(m.durationDays),
-      amount:
-        m.percent != null && toPrice ? Math.round((toPrice * m.percent) / 100) : num(m.amount),
+      amount: amounts?.[index] ?? null,
     })),
     screeningQuestions: (v.screeningQuestions ?? []).map((q) => ({
       question: q.question.trim(),
@@ -123,14 +120,20 @@ function Field({ label, hint, children }: { label: string; hint?: string; childr
 interface Props {
   value: JobPlanValue;
   onChange: (next: JobPlanValue) => void;
+  min: number;
+  max: number;
+  totalBudget: number;
+  onBudgetChange: (total: number) => void;
 }
 
-export default function JobPlanFields({ value, onChange }: Props) {
+export default function JobPlanFields({ value, onChange, min, max, totalBudget, onBudgetChange }: Props) {
   const { t } = useLanguage();
   const set = <K extends keyof JobPlanValue>(key: K, v: JobPlanValue[K]) => onChange({ ...value, [key]: v });
   const milestones = value.milestonePlan ?? [];
   const questions = value.screeningQuestions ?? [];
   const totalPercent = milestones.reduce((s, m) => s + (m.percent ?? 0), 0);
+  const validBudget = inBudget(totalBudget, min, max);
+  const amounts = validBudget ? splitBudget(milestones, totalBudget) : null;
 
   const updateMilestone = (i: number, patch: Partial<MilestoneInput>) =>
     set("milestonePlan", milestones.map((m, idx) => (idx === i ? { ...m, ...patch } : m)));
@@ -244,14 +247,25 @@ export default function JobPlanFields({ value, onChange }: Props) {
           </h2>
           {milestones.length > 0 && (
             <span
-              className={`text-sm font-medium ${totalPercent === 100 ? "text-success" : "text-warning-700"}`}
+              className={`text-sm font-medium ${amounts ? "text-success" : "text-warning-700"}`}
               aria-live="polite"
             >
               {t("jobPlan.totalPercent").replace("{total}", String(totalPercent))}{totalPercent !== 100 && t("jobPlan.needs100")}
             </span>
           )}
         </div>
-        {milestones.length === 0 && (
+        {milestones.length > 0 ? (
+          <div className="grid gap-2 rounded-lg border border-border bg-muted/40 p-4 sm:grid-cols-2 sm:items-center">
+            <Field label={t("jobPlan.planTotal")}>
+              <Input type="number" inputMode="numeric" min={min} max={max} step={1}
+                value={totalBudget || ""} onChange={(e) => onBudgetChange(Number(e.target.value))} error={!validBudget} />
+            </Field>
+            <div className="text-sm text-muted-foreground">
+              <p>{formatVndExact(min)} – {formatVndExact(max)}</p>
+              <p className={!validBudget ? "text-destructive" : "mt-1"}>{t(!validBudget ? "jobPlan.rangeError" : "projectCreate.planHint")}</p>
+            </div>
+          </div>
+        ) : (
           <p className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">
             {t("jobPlan.noMilestones")}
           </p>
@@ -271,7 +285,7 @@ export default function JobPlanFields({ value, onChange }: Props) {
                 <Field label={t("jobPlan.percent")}>
                   <Input
                     type="number"
-                    min={0}
+                    min={1}
                     max={100}
                     value={m.percent ?? ""}
                     onChange={(e) => updateMilestone(i, { percent: numberOrNull(e.target.value) })}
@@ -297,6 +311,7 @@ export default function JobPlanFields({ value, onChange }: Props) {
                   </Button>
                 </div>
               </div>
+              {amounts && <p className="mt-2 text-right font-semibold tabular-nums text-nest-text">{formatVndExact(amounts[i])}</p>}
               <Textarea
                 className="mt-3 min-h-[60px]"
                 aria-label={t("jobPlan.milestoneDescPh")}
@@ -311,7 +326,7 @@ export default function JobPlanFields({ value, onChange }: Props) {
           <Button
             type="button"
             variant="outline"
-            onClick={() => set("milestonePlan", [...milestones, { title: "", percent: null, durationDays: null }])}
+            onClick={() => set("milestonePlan", [...milestones, { title: "", percent: milestones.length ? null : 100, durationDays: null }])}
           >
             <Plus className="mr-2 h-4 w-4" /> {t("jobPlan.addMilestone")}
           </Button>
